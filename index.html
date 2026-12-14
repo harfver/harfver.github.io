@@ -56,6 +56,8 @@ button{font:inherit;border:0;border-radius:14px;min-height:50px;padding:0 18px;c
 .shareCard small{display:block;font-size:14px;margin:3px 0 10px;opacity:.85}
 .shareCard .btn{background:var(--g2);color:var(--on);box-shadow:0 4px 0 var(--g3);min-height:46px;position:relative;overflow:hidden}
 .shareCard .btn:active{box-shadow:0 1px 0 var(--g3)}
+.ico{width:22px;height:22px;vertical-align:-5px;margin-right:9px;fill:var(--hi);stroke:var(--hi);stroke-width:2.4;stroke-linecap:round}
+.ico path{fill:none}
 .shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 2.8s ease-in-out infinite}
 @keyframes shine{0%,55%{left:-60%}100%{left:130%}}
 .wiggle{animation:wiggle 3.5s ease-in-out infinite}
@@ -205,7 +207,7 @@ a{color:var(--hi)}
   <div class="card" id="rankBox"><ol class="rank" id="rank"></ol></div>
   <p class="muted" id="soloBest"></p>
   <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
-  <div class="shareCard" id="shareCard"><img id="sharePrev" class="wiggle" alt="Paylaşılacak sonuç görseli"><div style="flex:1;min-width:0"><b id="shareHead">Skorunu göster!</b><small id="shareSub">Arkadaşlarına meydan oku: bu skoru geçebilirler mi?</small><button class="btn shine" id="bShareRes">📤 Sonucu paylaş</button></div></div>
+  <div class="shareCard" id="shareCard"><img id="sharePrev" class="wiggle" alt="Paylaşılacak sonuç görseli"><div style="flex:1;min-width:0"><b id="shareHead">Skorunu göster!</b><small id="shareSub">Arkadaşlarına meydan oku: bu skoru geçebilirler mi?</small><button class="btn shine" id="bShareRes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Sonucu paylaş</button></div></div>
   <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
 </section>
 
@@ -363,7 +365,7 @@ function drawResult(){const {res,me}=lastRes,W=1080,H=1350,cv=document.createEle
   if(line)c.fillText(line,W/2,y);
   c.fillStyle='#f4b942';c.font=`800 40px ${F}`;c.fillText(res.length===1?'Bu skoru geçebilir misin?':'Sıradaki rakip sen ol!',W/2,y+62);
   // bağlantı
-  c.font=`700 42px ${F}`;const lk='Sen de oyna → harfver.github.io',lw=c.measureText(lk).width+80,lx=(W-lw)/2,ly=H-128;
+  c.font=`700 42px ${F}`;const lk='Sen de oyna!',lw=c.measureText(lk).width+140,lx=(W-lw)/2,ly=H-128;
   c.fillStyle='#c98f1d';rr(c,lx,ly+6,lw,90,45);c.fill();c.fillStyle='#f4b942';rr(c,lx,ly,lw,90,45);c.fill();
   c.fillStyle='#2a1e00';c.textBaseline='middle';c.fillText(lk,W/2,ly+47);
   return cv}
