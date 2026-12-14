@@ -13,75 +13,109 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Harf Ver">
 <style>
-:root{color-scheme:light dark;
---bg:light-dark(#f3efe4,#14211d);--card:light-dark(#fffdf7,#1d2e29);--ink:light-dark(#1c2a26,#eef3ef);--muted:light-dark(#5d6d67,#9fb3ab);
---acc:#1f6f5c;--accInk:#fff;--hi:#f4b942;--hiInk:#2a1e00;--word:light-dark(#d5efe4,#24493d);--line:light-dark(#d8d1bf,#2f443d);--err:#c8423b}
+:root{color-scheme:light;
+/* açılış ekranıyla aynı renkler: yeşil zemin, sarı ve krem harf kutuları */
+--g1:#237a65;--g2:#1f6f5c;--g3:#164f42;
+--cream:#fffdf7;--creamSh:#d9d0b8;--ink:#1c2a26;--muted:#5d6d67;
+--hi:#f4b942;--hiSh:#c98f1d;--hiInk:#2a1e00;
+--on:#fffdf7;--onMuted:rgba(255,253,247,.78);--glass:rgba(255,255,255,.10);--glassLine:rgba(255,255,255,.22);
+--acc:#1f6f5c;--line:#e6dfcc;--err:#c8423b}
 *{box-sizing:border-box}
 html,body{margin:0;-webkit-tap-highlight-color:transparent}
-body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100svh;
+html{background:var(--g2)}
+body{background:radial-gradient(120% 70% at 50% -10%,var(--g1),var(--g2) 55%,var(--g3));background-attachment:fixed;color:var(--on);
+ font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100svh;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .scr{display:none;max-width:520px;margin:0 auto;padding:16px}
-.scr.on{display:block}
+.scr.on{display:block;animation:fadeIn .25s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 h1{font-size:34px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.01em}
-h2{font-size:22px;margin:0 0 10px}
+h2{font-size:24px;margin:4px 0 10px;letter-spacing:-.01em}
 p{margin:0 0 12px}
-.muted{color:var(--muted)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-button{font:inherit;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer;touch-action:manipulation}
-.btn{background:var(--acc);color:var(--accInk);font-weight:600;width:100%}
-.btn2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);width:100%}
-.btn:disabled{opacity:.45}
+.muted{color:var(--onMuted)}
+.card{background:var(--cream);color:var(--ink);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 12px 30px rgba(0,0,0,.18)}
+.card .muted{color:var(--muted)}
+.card h2{color:var(--ink)}
+button{font:inherit;border:0;border-radius:14px;min-height:50px;padding:0 18px;cursor:pointer;touch-action:manipulation;transition:transform .08s,box-shadow .08s,background .15s}
+.btn{background:var(--hi);color:var(--hiInk);font-weight:700;width:100%;box-shadow:0 4px 0 var(--hiSh)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--hiSh)}
+.btn:disabled{opacity:.5;box-shadow:0 4px 0 var(--hiSh)}
+.btn.alt{background:var(--g2);color:var(--on);box-shadow:0 4px 0 var(--g3)}
+.btn.alt:active:not(:disabled){box-shadow:0 1px 0 var(--g3)}
+.btn2{background:var(--glass);color:var(--on);box-shadow:inset 0 0 0 2px var(--glassLine);width:100%;font-weight:600}
+.btn2:active{background:rgba(255,255,255,.18)}
+.card .btn2{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 .row{display:flex;gap:10px}.row>*{flex:1}
 .stack>*+*{margin-top:10px}
-input{font:inherit;width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
-input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-align:center;font-size:22px}
-.logo{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:150px;margin:6px 0 10px}
-.logo i{aspect-ratio:1;border-radius:6px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:18px}
-.logo i.w{background:var(--word)}
-.err{color:var(--err);min-height:1.4em;margin:6px 0 0}
+input{font:inherit;width:100%;min-height:50px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);padding:0 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgba(31,111,92,.15)}
+input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:800;text-align:center;font-size:22px}
+label{font-size:15px;font-weight:600}
+/* ana ekran başlığı: açılıştaki harf kutuları */
+.brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 12px}
+.brand span{display:flex;gap:7px}
+.brand i{width:46px;height:46px;border-radius:11px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:27px;background:var(--cream);color:var(--ink);box-shadow:0 3px 0 var(--creamSh)}
+.brand span:first-child i{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
+.tagline{text-align:center;color:var(--onMuted);margin:0 8px 4px}
+.err{color:var(--err);min-height:1.4em;margin:6px 0 0;font-weight:600}
+details summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"＋";font-weight:700;color:var(--acc)}
+details[open] summary::after{content:"－"}
 .players{list-style:none;padding:0;margin:0}
-.players li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.players li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
 .players li:last-child{border:0}
 .players .dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
 .players li.done .dot{background:var(--acc)}
 .players li.now{font-weight:700}
 .players .tag{margin-left:auto;font-size:14px;color:var(--muted)}
-.players .no{width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.players .no{width:24px;height:24px;border-radius:7px;background:var(--line);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.players li.done .no{background:#cfe9dd;color:var(--acc)}
 .players li.now .no{background:var(--hi);color:var(--hiInk)}
-.players .nx{font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:0 6px}
-.roomcode{font-size:40px;font-weight:800;letter-spacing:.25em;text-align:center;margin:4px 0}
+.players .nx{font-size:12px;font-weight:700;color:var(--acc);background:#e3f2eb;border-radius:8px;padding:1px 7px}
+.roomcode{font-size:42px;font-weight:800;letter-spacing:.25em;text-align:center;margin:6px auto 8px;padding:4px 0 4px .25em;color:var(--hiInk);background:var(--hi);border-radius:16px;box-shadow:0 4px 0 var(--hiSh);max-width:260px}
 /* oyun */
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.top b{font-variant-numeric:tabular-nums}
-.call{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;min-height:84px}
-.call .L{width:64px;height:64px;border-radius:14px;background:var(--hi);color:var(--hiInk);display:grid;place-items:center;font-size:40px;font-weight:800;flex:none}
-.call .L.empty{background:var(--line);color:var(--muted)}
-.call .t{flex:1;min-width:0}
-.call .t small{display:block;color:var(--muted);font-size:14px}
-.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:var(--onMuted);font-size:15px}
+.top b{font-variant-numeric:tabular-nums;color:var(--on);font-size:18px;background:var(--glass);border-radius:20px;padding:3px 12px}
+.call{display:flex;align-items:center;gap:14px;background:var(--cream);color:var(--ink);border-radius:20px;padding:12px 14px;min-height:88px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+.call .L{width:64px;height:64px;border-radius:14px;background:var(--hi);color:var(--hiInk);display:grid;place-items:center;font-size:40px;font-weight:800;flex:none;box-shadow:0 4px 0 var(--hiSh)}
+.call .L:not(.empty){animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg)}to{transform:none}}
+.call .L.empty{background:var(--line);color:var(--muted);box-shadow:none}
+.call .t{flex:1;min-width:0;font-weight:600}
+.call .t small{display:block;color:var(--muted);font-size:14px;font-weight:400}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--acc);width:100%;transform-origin:left;transition:transform .25s linear}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;user-select:none;-webkit-user-select:none}
-.grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:12px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-size:clamp(26px,9vw,40px);font-weight:700;line-height:1}
-.grid button.tmp{background:var(--hi);color:var(--hiInk);border-color:var(--hi)}
-.grid button.w{background:var(--word)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:16px 0 18px;user-select:none;-webkit-user-select:none}
+.grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:13px;background:var(--cream);color:var(--ink);font-size:clamp(26px,9vw,40px);font-weight:800;line-height:1;box-shadow:0 4px 0 var(--creamSh)}
+.grid button:empty{background:var(--glass);box-shadow:inset 0 0 0 2px var(--glassLine)}
+.grid.placing button:empty:not(:disabled){box-shadow:inset 0 0 0 2px rgba(244,185,66,.55)}
+.grid.placing button:empty:not(:disabled):active{background:rgba(244,185,66,.25)}
+.grid button.tmp{background:var(--cream);color:var(--hiInk);box-shadow:inset 0 0 0 3px var(--hi),0 4px 0 var(--hiSh);transform:translateY(-2px)}
+.grid button.w{background:var(--hi);color:var(--hiInk);box-shadow:0 4px 0 var(--hiSh)}
 .grid button:disabled{cursor:default}
-.kb{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
-.kb button{min-height:50px;padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:22px;font-weight:700}
-.kb button.sel{background:var(--hi);color:var(--hiInk)}
-.words{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
-.words span{background:var(--word);border-radius:8px;padding:2px 8px;font-size:15px}
+.kb{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:0 0 14px}
+.kb button{min-height:46px;padding:0;background:var(--cream);color:var(--ink);font-size:22px;font-weight:800;box-shadow:0 3px 0 var(--creamSh)}
+.kb button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--creamSh)}
+.kb button.sel{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.words span{background:var(--hi);color:var(--hiInk);border-radius:8px;padding:2px 9px;font-size:15px;font-weight:600}
 .rank{list-style:none;padding:0;margin:0;counter-reset:r}
-.rank li{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.rank li{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .rank li:last-child{border:0}
-.rank .p{font-size:22px;font-weight:800;width:1.6em}
-.rank .s{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
-.rank li.me{color:var(--acc)}
-.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:150px;margin:8px 0}
-.mini i{aspect-ratio:1;border-radius:5px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px}
-.mini i.w{background:var(--word)}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.rank .p{font-size:20px;font-weight:800;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--line);flex:none}
+.rank li:first-child .p{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
+.rank .s{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.rank li.me{color:var(--acc);font-weight:700}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:190px;margin:12px auto}
+.mini i{aspect-ratio:1;border-radius:6px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px}
+.mini i.w{background:var(--hi);border-color:var(--hiSh);color:var(--hiInk)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--on);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast.on{opacity:1}
-a{color:var(--acc)}
+a{color:var(--hi)}
+.card a{color:var(--acc)}
+#endTitle{text-align:center;font-size:30px;margin-top:12px}
+@media (prefers-reduced-motion:reduce){.scr.on,.call .L:not(.empty){animation:none}}
 
 /* açılış ekranı */
 #splash{position:fixed;inset:0;z-index:100;background:#1f6f5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .35s;cursor:pointer}
@@ -98,15 +132,14 @@ a{color:var(--acc)}
 
 <!-- ana ekran -->
 <section class="scr on" id="home">
-  <div class="logo" aria-hidden="true"><i class="w">H</i><i class="w">A</i><i class="w">R</i><i class="w">F</i><i>Ş</i><i class="w">V</i><i class="w">E</i><i class="w">R</i><i>T</i><i>O</i><i>Ü</i><i>L</i><i>Z</i><i>A</i><i>Ç</i><i>B</i><i>İ</i><i>N</i><i>Ğ</i><i>Y</i><i>D</i><i>K</i><i>M</i><i>P</i><i>U</i></div>
-  <h1>Harf Ver</h1>
-  <p class="muted">Söylenen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
+  <h1 class="brand" aria-label="Harf Ver"><span aria-hidden="true"><i>H</i><i>A</i><i>R</i><i>F</i></span><span aria-hidden="true"><i>V</i><i>E</i><i>R</i></span></h1>
+  <p class="tagline">Söylenen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
   <div class="card stack">
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
     <button class="btn" id="bSolo">Tek kişi oyna</button>
-    <button class="btn" id="bHost">Oda kur</button>
-    <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
+    <button class="btn alt" id="bHost">Oda kur</button>
+    <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn alt" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
     <p class="err" id="homeErr" role="alert"></p>
   </div>
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
@@ -215,6 +248,7 @@ gridEl.innerHTML=Array.from({length:CELLS},(_,i)=>`<button data-i="${i}" aria-la
 const cellBtns=[...gridEl.children];
 function renderGrid(){
   const g=G.grid,canPlace=G.phase==='place'&&!G.placed;
+  $('#grid').classList.toggle('placing',canPlace);
   cellBtns.forEach((b,i)=>{const v=g[i];const tmp=G.tmp===i;b.textContent=tmp?G.letter:v;b.className=tmp?'tmp':'';b.disabled=!canPlace||(!!v&&!tmp)});
   $('#bPlace').disabled=!(canPlace&&G.tmp!=null);
   $('#bPlace').textContent=G.placed&&G.phase==='place'?'Diğerleri bekleniyor…':'Yerleştir';
