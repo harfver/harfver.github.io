@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kelime Karesi</title>
+<meta name="theme-color" content="#1f6f5c">
+<meta name="description" content="5x5 kutucuğa harf yerleştirip kelime kurduğun, tek başına ya da arkadaşlarınla internetten oynanan kelime oyunu.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kelime Karesi">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3efe4,#14211d);--card:light-dark(#fffdf7,#1d2e29);--ink:light-dark(#1c2a26,#eef3ef);--muted:light-dark(#5d6d67,#9fb3ab);
+--acc:#1f6f5c;--accInk:#fff;--hi:#f4b942;--hiInk:#2a1e00;--word:light-dark(#d5efe4,#24493d);--line:light-dark(#d8d1bf,#2f443d);--err:#c8423b}
+*{box-sizing:border-box}
+html,body{margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100svh;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.scr{display:none;max-width:520px;margin:0 auto;padding:16px}
+.scr.on{display:block}
+h1{font-size:34px;line-height:1.1;margin:8px 0 4px;letter-spacing:-.01em}
+h2{font-size:22px;margin:0 0 10px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+button{font:inherit;border:0;border-radius:12px;min-height:48px;padding:0 18px;cursor:pointer;touch-action:manipulation}
+.btn{background:var(--acc);color:var(--accInk);font-weight:600;width:100%}
+.btn2{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);width:100%}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.stack>*+*{margin-top:10px}
+input{font:inherit;width:100%;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-align:center;font-size:22px}
+.logo{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:150px;margin:6px 0 10px}
+.logo i{aspect-ratio:1;border-radius:6px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:18px}
+.logo i.w{background:var(--word)}
+.err{color:var(--err);min-height:1.4em;margin:6px 0 0}
+.players{list-style:none;padding:0;margin:0}
+.players li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.players li:last-child{border:0}
+.players .dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.players li.done .dot{background:var(--acc)}
+.players li.now{font-weight:700}
+.players .tag{margin-left:auto;font-size:14px;color:var(--muted)}
+.roomcode{font-size:40px;font-weight:800;letter-spacing:.25em;text-align:center;margin:4px 0}
+/* oyun */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.top b{font-variant-numeric:tabular-nums}
+.call{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px;min-height:84px}
+.call .L{width:64px;height:64px;border-radius:14px;background:var(--hi);color:var(--hiInk);display:grid;place-items:center;font-size:40px;font-weight:800;flex:none}
+.call .L.empty{background:var(--line);color:var(--muted)}
+.call .t{flex:1;min-width:0}
+.call .t small{display:block;color:var(--muted);font-size:14px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc);width:100%;transform-origin:left;transition:transform .25s linear}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0;user-select:none;-webkit-user-select:none}
+.grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:12px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-size:clamp(26px,9vw,40px);font-weight:700;line-height:1}
+.grid button.tmp{background:var(--hi);color:var(--hiInk);border-color:var(--hi)}
+.grid button.w{background:var(--word)}
+.grid button:disabled{cursor:default}
+.kb{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.kb button{min-height:50px;padding:0;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:22px;font-weight:700}
+.kb button.sel{background:var(--hi);color:var(--hiInk)}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.words span{background:var(--word);border-radius:8px;padding:2px 8px;font-size:15px}
+.rank{list-style:none;padding:0;margin:0;counter-reset:r}
+.rank li{display:flex;gap:10px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.rank li:last-child{border:0}
+.rank .p{font-size:22px;font-weight:800;width:1.6em}
+.rank .s{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.rank li.me{color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:150px;margin:8px 0}
+.mini i{aspect-ratio:1;border-radius:5px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px}
+.mini i.w{background:var(--word)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+
+<!-- ana ekran -->
+<section class="scr on" id="home">
+  <div class="logo" aria-hidden="true"><i class="w">K</i><i class="w">A</i><i class="w">L</i><i class="w">E</i><i class="w">M</i><i>R</i><i>Ş</i><i class="w">E</i><i>Ü</i><i>T</i><i class="w">V</i><i>O</i><i class="w">L</i><i>Z</i><i>A</i><i>Ç</i><i>B</i><i class="w">İ</i><i>N</i><i>Ğ</i><i>Y</i><i>D</i><i class="w">Z</i><i>H</i><i>P</i></div>
+  <h1>Kelime Karesi</h1>
+  <p class="muted">Söylenen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
+  <div class="card stack">
+    <label for="name" class="muted">Adın</label>
+    <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
+    <button class="btn" id="bSolo">Tek kişi oyna</button>
+    <button class="btn" id="bHost">Oda kur</button>
+    <div class="row"><input id="joinCode" class="code" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn" id="bJoin" style="flex:0 0 auto">Katıl</button></div>
+    <p class="err" id="homeErr" role="alert"></p>
+  </div>
+  <details class="card"><summary><b>Nasıl oynanır?</b></summary>
+    <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
+    <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Bir satır ya da sütunda birden çok kelime olabilir ama aynı kutu o satırda yalnızca bir kelimede sayılır.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır.</p>
+  </details>
+  <p class="muted" id="bestSolo" style="font-size:15px"></p>
+</section>
+
+<!-- bekleme odası -->
+<section class="scr" id="lobby">
+  <h2>Oda</h2>
+  <div class="card">
+    <p class="muted" style="text-align:center;margin:0">Oda kodu</p>
+    <div class="roomcode" id="roomCode">····</div>
+    <p class="muted" id="lobbyHint" style="text-align:center;font-size:15px">Arkadaşların bu kodla katılsın.</p>
+    <button class="btn2" id="bShare">Kodu paylaş</button>
+  </div>
+  <div class="card"><h2 style="font-size:18px">Oyuncular</h2><ul class="players" id="lobbyPlayers"></ul></div>
+  <div class="stack">
+    <button class="btn" id="bStart" hidden>Oyunu başlat</button>
+    <p class="muted" id="waitHost" hidden style="text-align:center">Oyunu oda sahibi başlatacak…</p>
+    <button class="btn2" id="bLeave">Odadan çık</button>
+  </div>
+</section>
+
+<!-- oyun -->
+<section class="scr" id="game">
+  <div class="top"><span id="roundTxt">Harf 1 / 25</span><b id="scoreLive"></b><button class="btn2" id="bQuit" style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Çık</button></div>
+  <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Söyle</button></div>
+  <div class="grid" id="grid" aria-label="Harf tablon"></div>
+  <div id="pickBox" hidden><div class="kb" id="kb"></div></div>
+  <button class="btn" id="bPlace" disabled>Yerleştir</button>
+  <div class="card" id="netBox" hidden style="padding:8px 14px"><ul class="players" id="gamePlayers"></ul></div>
+</section>
+
+<!-- sonuç -->
+<section class="scr" id="end">
+  <h2 id="endTitle">Sonuçlar</h2>
+  <div class="card" id="rankBox"><ol class="rank" id="rank"></ol></div>
+  <p class="muted" id="soloBest"></p>
+  <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
+  <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="peerjs.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ALPHA='ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('');
+const up=s=>s.toLocaleUpperCase('tr');
+const low=s=>s.toLocaleLowerCase('tr');
+const PTS={2:2,3:3,4:6,5:10};
+const N=5,CELLS=25;
+const CALL_SEC=20,PLACE_SEC=30;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms)};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sözlük ve puanlama ---------- */
+let DICT=null;
+const dictReady=fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{DICT=new Set(t.split('\n').map(w=>w.trim()).filter(Boolean))}).catch(()=>{DICT=new Set()});
+// Bir satır ya da sütunda, çakışmayan kelimelerle en yüksek puanı bul.
+function bestLine(chars){
+  const n=chars.length,best=Array(n+1).fill(0),pick=Array(n+1).fill(null);
+  for(let i=n-1;i>=0;i--){best[i]=best[i+1];pick[i]=null;
+    for(let j=i+2;j<=n;j++){const s=chars.slice(i,j);if(s.includes(''))break;const w=low(s.join(''));
+      if(DICT.has(w)){const v=PTS[j-i]+best[j];if(v>best[i]){best[i]=v;pick[i]=j}}}}
+  const words=[];for(let i=0;i<n;){if(pick[i]){words.push({from:i,to:pick[i],w:chars.slice(i,pick[i]).join('')});i=pick[i]}else i++}
+  return{score:best[0],words};
+}
+function scoreGrid(g){
+  let total=0;const words=[],cells=new Set();
+  for(let r=0;r<N;r++){const res=bestLine(g.slice(r*N,r*N+N));total+=res.score;res.words.forEach(x=>{words.push(x.w);for(let c=x.from;c<x.to;c++)cells.add(r*N+c)})}
+  for(let c=0;c<N;c++){const col=[0,1,2,3,4].map(r=>g[r*N+c]);const res=bestLine(col);total+=res.score;res.words.forEach(x=>{words.push(x.w);for(let r=x.from;r<x.to;r++)cells.add(r*N+c)})}
+  return{total,words,cells};
+}
+
+/* ---------- harf üretimi (tek kişi) ---------- */
+const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
+const VOW=new Set('AEIİOÖUÜ'.split(''));
+function makeBag(){
+  // 25 harf: yaklaşık 10 ünlü, 15 ünsüz; sık harfler daha olası.
+  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=Math.random()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
+  const v=Object.keys(FREQ).filter(k=>VOW.has(k)),c=Object.keys(FREQ).filter(k=>!VOW.has(k));
+  const nv=9+Math.floor(Math.random()*3),bag=[];
+  for(let i=0;i<CELLS;i++)bag.push(pickW(i<nv?v:c));
+  for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+  return bag;
+}
+
+/* ---------- ortak oyun durumu ---------- */
+let G=null; // {mode,grid,round,letter,tmp,placed,phase}
+const gridEl=$('#grid');
+gridEl.innerHTML=Array.from({length:CELLS},(_,i)=>`<button data-i="${i}" aria-label="Kutu ${(i/N|0)+1}-${i%N+1}"></button>`).join('');
+const cellBtns=[...gridEl.children];
+function renderGrid(){
+  const g=G.grid,canPlace=G.phase==='place'&&!G.placed;
+  cellBtns.forEach((b,i)=>{const v=g[i];const tmp=G.tmp===i;b.textContent=tmp?G.letter:v;b.className=tmp?'tmp':'';b.disabled=!canPlace||(!!v&&!tmp)});
+  $('#bPlace').disabled=!(canPlace&&G.tmp!=null);
+  $('#bPlace').textContent=G.placed&&G.phase==='place'?'Diğerleri bekleniyor…':'Yerleştir';
+  $('#roundTxt').textContent=`Harf ${Math.min(G.round+1,CELLS)} / ${CELLS}`;
+  if(DICT){const s=scoreGrid(g);$('#scoreLive').textContent=s.total+' puan';s.cells.forEach(i=>{if(G.tmp!==i)cellBtns[i].classList.add('w')})}
+}
+gridEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;if(G.grid[i])return;G.tmp=G.tmp===i?null:i;buzz(5);renderGrid()});
+$('#bPlace').onclick=()=>{if(G.tmp==null||G.placed)return;commitPlace(G.tmp)};
+function commitPlace(i){
+  G.grid[i]=G.letter;G.tmp=null;G.placed=true;buzz(10);
+  if(G.mode==='solo'){saveSolo();nextSolo()}else{net.placed()}
+  renderGrid();
+}
+// Telefon kilitliyken kaçan harfi, sıradaki mesaj gelince sessizce ilk boş kutuya koy.
+function fillMissed(){if(G&&G.phase==='place'&&!G.placed&&G.letter){const i=G.tmp!=null?G.tmp:G.grid.findIndex(v=>!v);if(i>=0){G.grid[i]=G.letter;G.tmp=null;G.placed=true}}}
+function autoPlace(){if(G.placed||G.phase!=='place')return;const i=G.tmp!=null?G.tmp:G.grid.findIndex(v=>!v);if(i>=0){toast('Süre doldu, harf ilk boş kutuya kondu.');commitPlace(i)}}
+function setCall(letter,text,sub){const L=$('#curL');L.textContent=letter||'?';L.classList.toggle('empty',!letter);$('#callTxt').textContent=text;$('#callSub').textContent=sub||''}
+let barT=null;
+function startBar(deadline,total){clearInterval(barT);const w=$('#barW'),b=$('#bar');if(!deadline){w.hidden=true;return}w.hidden=false;
+  const tick=()=>{const left=Math.max(0,deadline-Date.now());b.style.transform=`scaleX(${left/(total*1000)})`;if(left<=0){clearInterval(barT);onDeadline()}};tick();barT=setInterval(tick,250)}
+let onDeadline=()=>{};
+
+/* ---------- tek kişi ---------- */
+function startSolo(resume){
+  G=resume||{mode:'solo',grid:Array(CELLS).fill(''),round:-1,bag:makeBag(),letter:'',tmp:null,placed:true,phase:'place'};
+  G.mode='solo';$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
+  dictReady.then(()=>{if(resume&&!G.placed){renderGrid();setCall(G.letter,`Harf: ${G.letter}`,'Bir kutuya dokun, sonra Yerleştir.')}else nextSolo()});
+}
+function nextSolo(){
+  G.round++;
+  if(G.round>=CELLS){store.set('kk-solo',null);return finish([{id:'me',name:myName(),grid:G.grid}])}
+  G.letter=G.bag[G.round];G.placed=false;G.tmp=null;G.phase='place';saveSolo();
+  setCall(G.letter,`Harf: ${G.letter}`,'Bir kutuya dokun, sonra Yerleştir.');renderGrid();
+}
+const saveSolo=()=>store.set('kk-solo',G&&G.mode==='solo'?G:null);
+
+/* ---------- sonuç ---------- */
+function finish(list){
+  G.phase='end';startBar(0);
+  const res=list.map(p=>({...p,...scoreGrid(p.grid)})).sort((a,b)=>b.total-a.total);
+  let place=0,prev=null;res.forEach((p,i)=>{if(p.total!==prev){place=i+1;prev=p.total}p.place=place});
+  const me=res.find(p=>p.id===myId())||res[0];
+  $('#rank').innerHTML=res.map(p=>`<li class="${p.id===myId()?'me':''}"><span class="p">${p.place}.</span><span>${esc(p.name)}</span><span class="s">${p.total}</span></li>`).join('');
+  const tie=res.filter(p=>p.place===me.place).length>1;
+  $('#endTitle').textContent=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere! 🤝':'Kazandın! 🎉'):`${me.place}. oldun`;
+  $('#myMini').innerHTML=me.grid.map((v,i)=>`<i class="${me.cells.has(i)?'w':''}">${v}</i>`).join('');
+  $('#myWords').innerHTML=me.words.length?me.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>';
+  $('#rankBox').hidden=G.mode==='solo';$('#soloBest').textContent='';
+  if(G.mode==='solo'){const b=store.get('kk-best',0);if(me.total>b){store.set('kk-best',me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
+  $('#bAgain').hidden=G.mode==='guest';
+  show('end');buzz([30,60,30]);updateBest();
+}
+$('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
+$('#bHome').onclick=()=>{net.leave();show('home')};
+
+/* ---------- ağ (PeerJS, oda sahibi yönetir) ---------- */
+const PREFIX='kelimekaresi-v1-';
+const CODE_CH='ABCDEFGHJKLMNPRSTUVYZ';
+const peerOpts=(()=>{const q=new URLSearchParams(location.search).get('peer');if(!q)return{debug:0};const[h,p]=q.split(':');return{host:h,port:+(p||9000),path:'/',secure:location.protocol==='https:'&&h!=='localhost',debug:0}})();
+let myPeerId=null;
+const myId=()=>G&&G.mode!=='solo'?myPeerId:'me';
+const myName=()=>($('#name').value.trim()||'Oyuncu').slice(0,14);
+
+const net={
+  peer:null,conns:{},role:null,players:[],code:'',
+  // --- ortak ---
+  leave(){clearTimeout(this.jT);try{this.peer&&this.peer.destroy()}catch(e){}this.peer=null;this.conns={};this.role=null;this.players=[];clearTimeout(this.hT);startBar(0);releaseWake()},
+  sendHost(m){const c=Object.values(this.conns)[0];if(c&&c.open)c.send(m)},
+  broadcast(m){Object.values(this.conns).forEach(c=>{if(c.open)c.send(m)});this.onMsg(m,myPeerId)},
+  // --- oda kur ---
+  host(){
+    this.leave();this.role='host';setHomeErr('Oda kuruluyor…');
+    const tryOpen=(n)=>{const code=Array.from({length:4},()=>CODE_CH[Math.random()*CODE_CH.length|0]).join('');
+      const p=new Peer(PREFIX+code,peerOpts);this.peer=p;
+      p.on('open',id=>{myPeerId=id;this.code=code;this.players=[{id,name:myName()}];setHomeErr('');this.enterLobby()});
+      p.on('error',e=>{if(e.type==='unavailable-id'&&n<5){p.destroy();tryOpen(n+1)}else netError(e)});
+      p.on('connection',c=>this.accept(c));
+      p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+    };tryOpen(0);
+  },
+  accept(c){
+    c.on('data',m=>this.fromGuest(c,m));
+    c.on('close',()=>this.drop(c.peer));c.on('error',()=>this.drop(c.peer));
+  },
+  fromGuest(c,m){
+    if(m.t==='hello'){
+      if(this.H){c.send({t:'refuse',why:'Oyun başladı, bu odaya artık katılamazsın.'});setTimeout(()=>c.close(),500);return}
+      if(this.players.length>=8){c.send({t:'refuse',why:'Oda dolu (en fazla 8 kişi).'});setTimeout(()=>c.close(),500);return}
+      this.conns[c.peer]=c;this.players.push({id:c.peer,name:String(m.name||'Oyuncu').slice(0,14)});this.pushLobby();return}
+    if(!this.conns[c.peer])return;
+    this.hostHandle(m,c.peer);
+  },
+  drop(id){
+    if(!this.conns[id])return;delete this.conns[id];
+    const p=this.players.find(x=>x.id===id);this.players=this.players.filter(x=>x.id!==id);
+    if(p)toastAll(`${p.name} oyundan ayrıldı.`);
+    if(!this.H)return this.pushLobby();
+    this.H.order=this.H.order.filter(x=>x!==id);delete this.H.grids[id];
+    if(this.H.phase==='call'&&this.H.caller===id)this.hostLetter(randLetter());
+    else this.checkAllPlaced();
+    this.broadcast({t:'players',players:this.players});
+  },
+  pushLobby(){this.broadcast({t:'lobby',players:this.players,code:this.code})},
+  enterLobby(){G={mode:this.role,grid:[]};show('lobby');$('#roomCode').textContent=this.code;$('#bStart').hidden=this.role!=='host';$('#waitHost').hidden=this.role==='host';$('#lobbyHint').textContent=this.role==='host'?'Arkadaşların bu kodla katılsın.':'Oyunun başlamasını bekle.';this.pushLobby&&this.role==='host'&&this.pushLobby()},
+  backToLobby(){this.H=null;this.enterLobby();this.broadcast({t:'tolobby',players:this.players,code:this.code})},
+  start(){
+    if(this.players.length<1)return;
+    const order=this.players.map(p=>p.id);
+    this.H={order,round:-1,phase:'call',caller:null,letter:'',placed:new Set(),grids:{}};
+    this.broadcast({t:'start',players:this.players});
+    this.hostNext();
+  },
+  hostNext(){
+    const H=this.H;H.round++;clearTimeout(this.hT);
+    if(H.round>=CELLS){H.phase='end';this.broadcast({t:'end'});this.hT=setTimeout(()=>this.hostResults(),6000);return}
+    H.phase='call';H.letter='';H.placed=new Set();
+    H.caller=H.order[H.round%H.order.length];
+    this.broadcast({t:'turn',round:H.round,caller:H.caller,ms:CALL_SEC*1000,players:this.players});
+    this.hT=setTimeout(()=>{if(H.phase==='call')this.hostLetter(randLetter())},CALL_SEC*1000+1500);
+  },
+  hostLetter(L){
+    const H=this.H;if(!H||H.phase!=='call'||!ALPHA.includes(L))return;clearTimeout(this.hT);
+    H.phase='place';H.letter=L;
+    this.broadcast({t:'letter',round:H.round,letter:L,ms:PLACE_SEC*1000,by:H.caller});
+    this.hT=setTimeout(()=>{if(H.phase==='place')this.hostNext()},PLACE_SEC*1000+2500);
+  },
+  hostHandle(m,from){
+    const H=this.H;if(!H)return;
+    if(m.t==='letter'&&H.phase==='call'&&from===H.caller)this.hostLetter(m.letter);
+    if(m.t==='placed'&&H.phase==='place'&&m.round===H.round){H.placed.add(from);this.broadcast({t:'placedSet',placed:[...H.placed]});this.checkAllPlaced()}
+    if(m.t==='grid'&&H.phase==='end'){H.grids[from]=m.grid;if(H.order.every(id=>H.grids[id]))this.hostResults()}
+  },
+  checkAllPlaced(){const H=this.H;if(H&&H.phase==='place'&&H.order.every(id=>H.placed.has(id))){clearTimeout(this.hT);this.hT=setTimeout(()=>this.hostNext(),700)}},
+  hostResults(){
+    const H=this.H;if(!H||H.done)return;H.done=true;clearTimeout(this.hT);
+    const list=this.players.filter(p=>H.grids[p.id]).map(p=>({id:p.id,name:p.name,grid:H.grids[p.id]}));
+    this.broadcast({t:'results',list});
+  },
+  // --- katıl ---
+  join(code){
+    this.leave();this.role='guest';setHomeErr('Odaya bağlanılıyor…');
+    const p=new Peer(undefined,peerOpts);this.peer=p;
+    p.on('open',id=>{myPeerId=id;const c=p.connect(PREFIX+code,{reliable:true});
+      this.jT=setTimeout(()=>{if(!c.open){setHomeErr('Odaya bağlanılamadı. Kodu kontrol et ya da tekrar dene.');this.leave()}},12000);
+      c.on('open',()=>{clearTimeout(this.jT);this.conns={host:c};this.code=code;setHomeErr('');c.send({t:'hello',name:myName()});this.enterLobby()});
+      c.on('data',m=>this.onMsg(m,'host'));
+      c.on('close',()=>{if(this.role==='guest'){this.leave();if(G&&G.phase!=='end'){show('home');setHomeErr('Oda kapandı ya da bağlantı koptu.')}}});
+    });
+    p.on('error',e=>{if(e.type==='peer-unavailable')setHomeErr('Bu kodla bir oda bulunamadı.');else netError(e);this.leave()});
+  },
+  // --- herkes: oda sahibinden gelen mesajlar ---
+  onMsg(m){
+    if(m.t==='refuse'){this.leave();show('home');setHomeErr(m.why);return}
+    if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;if(m.t==='tolobby'||$('#lobby').classList.contains('on')){if(m.t==='tolobby'&&this.role==='guest')this.enterLobby();renderLobby()}return}
+    if(m.t==='players'){this.players=m.players;renderNetPlayers();return}
+    if(m.t==='toast'){toast(m.text);return}
+    if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[]};
+      $('#netBox').hidden=false;show('game');keepAwake();dictReady.then(renderGrid);return}
+    if(!G||G.mode==='solo')return;
+    if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
+      const me=m.caller===myPeerId,cn=nameOf(m.caller);
+      setCall('',me?'Sıra sende!':`${cn} harf seçiyor…`,me?'Aşağıdan bir harf seç, sonra Söyle.':'');
+      $('#pickBox').hidden=!me;$('#bSend').hidden=!me;$('#bPlace').hidden=me;pickSel=null;renderKb();
+      if(me)buzz([20,40,20]);
+      onDeadline=()=>{if(me&&G.phase==='call'){this.chooseLetter(pickSel||randLetter())}};
+      startBar(Date.now()+m.ms,CALL_SEC);renderGrid();renderNetPlayers();return}
+    if(m.t==='letter'){G.round=m.round;G.phase='place';G.letter=m.letter;G.placed=false;G.tmp=null;G.placedSet=[];
+      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;
+      setCall(m.letter,`Harf: ${m.letter}`,`${m.by===myPeerId?'Sen söyledin':nameOf(m.by)+' söyledi'}. Bir kutuya yerleştir.`);buzz(15);
+      onDeadline=()=>autoPlace();startBar(Date.now()+m.ms,PLACE_SEC);renderGrid();renderNetPlayers();return}
+    if(m.t==='placedSet'){G.placedSet=m.placed;renderNetPlayers();return}
+    if(m.t==='end'){fillMissed();G.phase='end';startBar(0);setCall('','Tablolar puanlanıyor…','');renderGrid();
+      const g={t:'grid',grid:G.grid};if(this.role==='host')this.hostHandle(g,myPeerId);else this.sendHost(g);return}
+    if(m.t==='results'){finish(m.list);releaseWake();return}
+  },
+  chooseLetter(L){if(G.phase!=='call')return;G.phase='wait';const m={t:'letter',letter:L};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
+  placed(){const m={t:'placed',round:G.round};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
+};
+function toastAll(text){if(net.role==='host')net.broadcast({t:'toast',text})}
+const nameOf=id=>(net.players.find(p=>p.id===id)||{}).name||'Bir oyuncu';
+const randLetter=()=>{const k=Object.keys(FREQ),t=k.reduce((s,x)=>s+FREQ[x],0);let r=Math.random()*t;for(const x of k){r-=FREQ[x];if(r<=0)return x}return 'A'};
+function renderLobby(){
+  $('#lobbyPlayers').innerHTML=net.players.map((p,i)=>`<li class="done"><span class="dot"></span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}<span class="tag">${i===0?'oda sahibi':''}</span></li>`).join('');
+  $('#bStart').disabled=net.players.length<2;$('#bStart').textContent=net.players.length<2?'En az 2 kişi gerekli':'Oyunu başlat';
+}
+function renderNetPlayers(){
+  if(!G||G.mode==='solo')return;
+  $('#gamePlayers').innerHTML=net.players.map(p=>{const done=(G.placedSet||[]).includes(p.id),now=p.id===G.caller;
+    return `<li class="${done?'done':''} ${now?'now':''}"><span class="dot"></span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}<span class="tag">${G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):''}</span></li>`}).join('');
+}
+// harf seçme klavyesi
+let pickSel=null;
+function renderKb(){$('#kb').innerHTML=ALPHA.map(L=>`<button data-l="${L}" class="${pickSel===L?'sel':''}">${L}</button>`).join('');$('#bSend').disabled=!pickSel;if(pickSel){const e=$('#curL');e.textContent=pickSel;e.classList.remove('empty')}}
+$('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickSel=b.dataset.l;renderKb();buzz(5)};
+$('#bSend').onclick=()=>{if(pickSel)net.chooseLetter(pickSel)};
+function netError(e){
+  const msg={'network':'İnternet bağlantısı yok ya da zayıf.','server-error':'Bağlantı sunucusuna ulaşılamadı, biraz sonra tekrar dene.','browser-incompatible':'Bu tarayıcı çevrim içi oyunu desteklemiyor.','socket-error':'Bağlantı sunucusuna ulaşılamadı.','socket-closed':'Bağlantı koptu.'}[e&&e.type]||'Bağlantı kurulamadı.';
+  if($('#home').classList.contains('on'))setHomeErr(msg);else{toast(msg,4000)}
+}
+const setHomeErr=t=>{$('#homeErr').textContent=t};
+// ekran açık kalsın
+let wake=null;const keepAwake=async()=>{try{wake=await navigator.wakeLock.request('screen')}catch(e){}};
+const releaseWake=()=>{try{wake&&wake.release()}catch(e){}wake=null};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&G.mode!=='solo'&&G.phase!=='end'&&net.role)keepAwake()});
+
+/* ---------- düğmeler ---------- */
+const needName=()=>{if(!$('#name').value.trim()){setHomeErr('Önce adını yaz.');$('#name').focus();return false}store.set('kk-name',$('#name').value.trim());return true};
+$('#name').value=store.get('kk-name','');
+$('#name').addEventListener('input',()=>store.set('kk-name',$('#name').value.trim()));
+$('#bSolo').onclick=()=>{setHomeErr('');const s=store.get('kk-solo',null);startSolo(s&&s.grid&&s.round<CELLS?s:null)};
+$('#bHost').onclick=()=>{if(needName())net.host()};
+$('#bJoin').onclick=()=>{if(!needName())return;const c=$('#joinCode').value.trim().toLocaleUpperCase('en');if(!/^[A-Z]{4}$/.test(c)){setHomeErr('Oda kodu 4 harf olmalı.');return}net.join(c)};
+$('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
+$('#bStart').onclick=()=>net.start();
+$('#bLeave').onclick=()=>{net.leave();show('home')};
+$('#bShare').onclick=async()=>{const t=`Kelime Karesi oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
+$('#bQuit').onclick=()=>{
+  if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
+  if(confirm(G.mode==='host'?'Oyundan çıkarsan oda kapanır ve oyun herkes için biter. Çıkılsın mı?':'Oyundan çıkmak istiyor musun?')){net.leave();show('home')}
+};
+function updateBest(){const b=store.get('kk-best',0),s=store.get('kk-solo',null);$('#bestSolo').textContent=(b?`Tek kişilik rekorun: ${b} puan. `:'')+(s&&s.round>=0&&s.round<CELLS?'Yarım kalmış bir oyunun var, "Tek kişi oyna" ile devam et.':'')}
+updateBest();
+// davet linkiyle gelindiyse kodu doldur
+{const k=new URLSearchParams(location.search).get('oda');if(k)$('#joinCode').value=k.toUpperCase().slice(0,4)}
+
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__kk={scoreGrid,bestLine,dictReady,get DICT(){return DICT}};
+}
+</script>
+</body>
+</html>
