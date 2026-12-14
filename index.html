@@ -82,9 +82,19 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-ali
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
 a{color:var(--acc)}
+
+/* açılış ekranı */
+#splash{position:fixed;inset:0;z-index:100;background:#1f6f5c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;transition:opacity .35s;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+#splash .r{display:flex;gap:10px}
+#splash i{width:62px;height:62px;border-radius:14px;display:grid;place-items:center;font:800 36px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;background:#fffdf7;color:#1c2a26;opacity:0;transform:translateY(-70vh) rotate(-8deg);animation:drop .5s cubic-bezier(.3,1.35,.5,1) forwards}
+#splash .r:first-child i{background:#f4b942;color:#2a1e00}
+@keyframes drop{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash i{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="r"><i>H</i><i>A</i><i>R</i><i>F</i></div><div class="r"><i>V</i><i>E</i><i>R</i></div></div>
 
 <!-- ana ekran -->
 <section class="scr on" id="home">
@@ -102,7 +112,7 @@ a{color:var(--acc)}
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Bir satır ya da sütunda birden çok kelime olabilir ama aynı kutu o satırda yalnızca bir kelimede sayılır.</p>
-    <p>Tek kişi oynarken harfleri bilgisayar verir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceğini kura belirler, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
 </section>
@@ -116,7 +126,7 @@ a{color:var(--acc)}
     <p class="muted" id="lobbyHint" style="text-align:center;font-size:15px">Arkadaşların bu kodla katılsın.</p>
     <button class="btn2" id="bShare">Kodu paylaş</button>
   </div>
-  <div class="card"><h2 style="font-size:18px">Oyuncular</h2><ul class="players" id="lobbyPlayers"></ul><p class="muted" id="orderNote" style="font-size:14px;margin:8px 0 0">İlk harfi kimin vereceğini kura belirler. Sonra sıra listedeki sırayla döner.</p></div>
+  <div class="card"><h2 style="font-size:18px">Oyuncular</h2><ul class="players" id="lobbyPlayers"></ul><p class="muted" id="orderNote" style="font-size:14px;margin:8px 0 0">İlk harfi kimin vereceği rastgele seçilir. Sonra sıra listedeki sırayla döner.</p></div>
   <div class="stack">
     <button class="btn" id="bStart" hidden>Oyunu başlat</button>
     <p class="muted" id="waitHost" hidden style="text-align:center">Oyunu oda sahibi başlatacak…</p>
@@ -147,6 +157,11 @@ a{color:var(--acc)}
 
 <script src="peerjs.min.js"></script>
 <script>
+// açılış ekranı: harfler tek tek düşer, sonra ana ekrana geçilir (dokununca hemen geçer)
+(()=>{const sp=document.getElementById('splash');if(!sp)return;
+ sp.querySelectorAll('i').forEach((e,i)=>e.style.animationDelay=(i*.11)+'s');
+ const go=()=>{if(sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),400)};
+ sp.addEventListener('click',go);setTimeout(go,1700)})();
 {
 const $=s=>document.querySelector(s);
 const ALPHA='ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'.split('');
@@ -361,8 +376,8 @@ const net={
     if(m.t==='players'){this.players=m.players;renderNetPlayers();return}
     if(m.t==='toast'){toast(m.text);return}
     if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
-      {const me=G.order[0]===myPeerId,nm=nameOf(G.order[0]),w=me?'Sen başlıyorsun':nm+' başlıyor';
-       setCall('',m.draw?'🎲 Kura: '+w:'Sıra döndü: '+w,'Harf verme sırası aşağıdaki listede.');toast((m.draw?'🎲 Kura sonucu: ':'')+(me?'İlk harfi sen vereceksin!':`İlk harfi ${nm} verecek.`),3500)}
+      {const me=G.order[0]===myPeerId;
+       setCall('',me?'İlk harf senden!':`İlk harf ${fromName(nameOf(G.order[0]))}!`,'Sıra aşağıdaki listede.');if(me)buzz([20,40,20])}
       $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);return}
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
@@ -385,6 +400,9 @@ const net={
   placed(){const m={t:'placed',round:G.round};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
 };
 function toastAll(text){if(net.role==='host')net.broadcast({t:'toast',text})}
+// "Cem" → "Cem'den", "Burak" → "Burak'tan", "Oya" → "Oya'dan"
+function fromName(n){const t=n.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü]/g,''),v=(t.match(/[aıoueiöü]/g)||['e']).pop();
+  return n+"'"+(/[çfhkpsşt]$/.test(t)?'t':'d')+('aıou'.includes(v)?'an':'en')}
 const nameOf=id=>(net.players.find(p=>p.id===id)||{}).name||'Bir oyuncu';
 const randLetter=()=>{const k=Object.keys(FREQ),t=k.reduce((s,x)=>s+FREQ[x],0);let r=Math.random()*t;for(const x of k){r-=FREQ[x];if(r<=0)return x}return 'A'};
 function renderLobby(){
