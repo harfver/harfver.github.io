@@ -4,6 +4,7 @@
 
 ## Nasıl oynanır?
 - Sırası gelen oyuncu bir harf seçer, herkes o harfi kendi tablosunda boş bir kutuya koyar.
+- İlk harfi kimin vereceğini kura belirler; sıra listedeki sırayla döner. Her yeni oyunda bir sonraki kişi başlar.
 - 25 harf yerleşince tablolar puanlanır: 2 harf 2, 3 harf 3, 4 harf 6, 5 harf 10 puan.
 - Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur.
 
