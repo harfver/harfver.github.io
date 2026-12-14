@@ -96,6 +96,13 @@ details[open] summary::after{content:"－"}
 .players li.done .no{background:#cfe9dd;color:var(--acc)}
 .players li.now .no{background:var(--hi);color:var(--hiInk)}
 .players .nx{font-size:12px;font-weight:700;color:var(--acc);background:#e3f2eb;border-radius:8px;padding:1px 7px}
+.chips{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.chips li{display:flex;align-items:center;gap:6px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--glassLine);border-radius:20px;padding:3px 10px 3px 3px;font-size:14px;color:var(--on)}
+.chips .no{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:12px;font-weight:800}
+.chips li.now{background:var(--hi);color:var(--hiInk);box-shadow:0 2px 0 var(--hiSh);font-weight:700}
+.chips li.now .no{background:rgba(0,0,0,.12)}
+.chips li.done .no{background:#cfe9dd;color:var(--acc)}
+.chips .nx{font-size:11px;opacity:.75}
 .roomcode{font-size:42px;font-weight:800;letter-spacing:.25em;text-align:center;margin:6px auto 8px;padding:4px 0 4px .25em;color:var(--hiInk);background:var(--hi);border-radius:16px;box-shadow:0 4px 0 var(--hiSh);max-width:260px}
 /* oyun */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;color:var(--onMuted);font-size:15px}
@@ -109,16 +116,16 @@ details[open] summary::after{content:"－"}
 .call .t small{display:block;color:var(--muted);font-size:14px;font-weight:400}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;background:var(--acc);width:100%;transform-origin:left;transition:transform .25s linear}
-.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:16px 0 18px;user-select:none;-webkit-user-select:none}
-.grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:13px;background:var(--cream);color:var(--ink);font-size:clamp(26px,9vw,40px);font-weight:800;line-height:1;box-shadow:0 4px 0 var(--creamSh)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px auto 16px;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:13px;background:var(--cream);color:var(--ink);font-size:clamp(26px,9vw,40px);font-size:min(40px,11cqw);font-weight:800;line-height:1;box-shadow:0 4px 0 var(--creamSh)}
 .grid button:empty{background:var(--glass);box-shadow:inset 0 0 0 2px var(--glassLine)}
 .grid.placing button:empty:not(:disabled){box-shadow:inset 0 0 0 2px rgba(244,185,66,.55)}
 .grid.placing button:empty:not(:disabled):active{background:rgba(244,185,66,.25)}
 .grid button.tmp{background:var(--cream);color:var(--hiInk);box-shadow:inset 0 0 0 3px var(--hi),0 4px 0 var(--hiSh);transform:translateY(-2px)}
 .grid button.w{background:var(--hi);color:var(--hiInk);box-shadow:0 4px 0 var(--hiSh)}
 .grid button:disabled{cursor:default}
-.kb{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:0 0 14px}
-.kb button{min-height:46px;padding:0;background:var(--cream);color:var(--ink);font-size:22px;font-weight:800;box-shadow:0 3px 0 var(--creamSh)}
+.kb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 6px}
+.kb button{min-height:44px;padding:0;background:var(--cream);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 3px 0 var(--creamSh)}
 .kb button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--creamSh)}
 .kb button.sel{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
 .words{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
@@ -138,6 +145,7 @@ details[open] summary::after{content:"－"}
 a{color:var(--hi)}
 .card a{color:var(--acc)}
 #endTitle{text-align:center;font-size:30px;margin-top:12px}
+@media (max-height:720px){.kb button{min-height:38px;font-size:18px}.kb{gap:5px}.call{min-height:0;padding:8px 12px}.call .L{width:54px;height:54px;font-size:34px}.top{margin-bottom:6px}.grid{margin:10px auto 12px}}
 @media (prefers-reduced-motion:reduce){.scr.on,.call .L:not(.empty){animation:none}}
 
 /* açılış ekranı */
@@ -156,7 +164,7 @@ a{color:var(--hi)}
 <!-- ana ekran -->
 <section class="scr on" id="home">
   <h1 class="brand" aria-label="Harf Ver"><span aria-hidden="true"><i>H</i><i>A</i><i>R</i><i>F</i></span><span aria-hidden="true"><i>V</i><i>E</i><i>R</i></span></h1>
-  <p class="tagline">Söylenen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
+  <p class="tagline">Verilen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
   <div class="card stack">
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
@@ -194,11 +202,11 @@ a{color:var(--hi)}
 <!-- oyun -->
 <section class="scr" id="game">
   <div class="top"><span id="roundTxt">Harf 1 / 25</span><b id="scoreLive"></b><button class="btn2" id="bQuit" style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Çık</button></div>
-  <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Söyle</button></div>
+  <div id="netBox" hidden><ul class="chips" id="gamePlayers" aria-label="Harf verme sırası"></ul></div>
+  <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Harf ver</button></div>
   <div class="grid" id="grid" aria-label="Harf tablon"></div>
   <div id="pickBox" hidden><div class="kb" id="kb"></div></div>
   <button class="btn" id="bPlace" disabled>Yerleştir</button>
-  <div class="card" id="netBox" hidden style="padding:8px 14px"><ul class="players" id="gamePlayers"></ul></div>
 </section>
 
 <!-- sonuç -->
@@ -231,7 +239,12 @@ const CALL_SEC=20,PLACE_SEC=30;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const toast=(t,ms=2600)=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),ms)};
 const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
-const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)};
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0);fitGame()};
+// oyun ekranı tek sayfaya sığsın: taşma varsa tabloyu küçült
+function fitGame(){cancelAnimationFrame(fitGame.f);fitGame.f=requestAnimationFrame(()=>{const gm=$('#game'),gr=$('#grid');if(!gm||!gm.classList.contains('on'))return;
+  gr.style.maxWidth='';const bs=getComputedStyle(document.body),avail=innerHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom);
+  const over=gm.offsetHeight-avail;if(over>0)gr.style.maxWidth=Math.max(200,gr.offsetWidth-over-2)+'px'})}
+addEventListener('resize',fitGame);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- sözlük ve puanlama ---------- */
@@ -273,7 +286,7 @@ gridEl.innerHTML=Array.from({length:CELLS},(_,i)=>`<button data-i="${i}" aria-la
 const cellBtns=[...gridEl.children];
 function renderGrid(){
   const g=G.grid,canPlace=G.phase==='place'&&!G.placed;
-  $('#grid').classList.toggle('placing',canPlace);
+  $('#grid').classList.toggle('placing',canPlace);fitGame();
   cellBtns.forEach((b,i)=>{const v=g[i];const tmp=G.tmp===i;b.textContent=tmp?G.letter:v;b.className=tmp?'tmp':'';b.disabled=!canPlace||(!!v&&!tmp)});
   $('#bPlace').disabled=!(canPlace&&G.tmp!=null);
   $('#bPlace').textContent=G.placed&&G.phase==='place'?'Diğerleri bekleniyor…':'Yerleştir';
@@ -498,14 +511,14 @@ const net={
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
       const me=m.caller===myPeerId,cn=nameOf(m.caller);
-      setCall('',me?'Sıra sende!':`${cn} harf seçiyor…`,me?'Aşağıdan bir harf seç, sonra Söyle.':'');
+      setCall('',me?'Sıra sende!':`${cn} harf seçiyor…`,me?'Bir harf seç, sonra Harf ver\'e dokun.':'');
       $('#pickBox').hidden=!me;$('#bSend').hidden=!me;$('#bPlace').hidden=me;pickSel=null;renderKb();
       if(me)buzz([20,40,20]);
       onDeadline=()=>{if(me&&G.phase==='call'){this.chooseLetter(pickSel||randLetter())}};
       startBar(Date.now()+m.ms,CALL_SEC);renderGrid();renderNetPlayers();return}
     if(m.t==='letter'){G.round=m.round;G.phase='place';G.letter=m.letter;G.placed=false;G.tmp=null;G.placedSet=[];
       $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;
-      setCall(m.letter,`Harf: ${m.letter}`,`${m.by===myPeerId?'Sen söyledin':nameOf(m.by)+' söyledi'}. Bir kutuya yerleştir.`);buzz(15);
+      setCall(m.letter,`Harf: ${m.letter}`,`${m.by===myPeerId?'Harfi sen verdin':'Harfi '+nameOf(m.by)+' verdi'}. Bir kutuya yerleştir.`);buzz(15);
       onDeadline=()=>autoPlace();startBar(Date.now()+m.ms,PLACE_SEC);renderGrid();renderNetPlayers();return}
     if(m.t==='placedSet'){G.placedSet=m.placed;renderNetPlayers();return}
     if(m.t==='end'){fillMissed();G.phase='end';startBar(0);setCall('','Tablolar puanlanıyor…','');renderGrid();
@@ -530,7 +543,9 @@ function renderNetPlayers(){
   const ord=(G.order||[]).map(id=>net.players.find(p=>p.id===id)).filter(Boolean);
   const list=ord.length?ord:net.players,ci=list.findIndex(p=>p.id===G.caller),nx=list.length>1&&G.phase!=='end'?list[(ci+1)%list.length].id:null;
   $('#gamePlayers').innerHTML=list.map((p,i)=>{const done=(G.placedSet||[]).includes(p.id),now=p.id===G.caller;
-    return `<li class="${done?'done':''} ${now?'now':''}"><span class="no">${i+1}</span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}${p.id===nx&&G.round<CELLS-1?' <span class="nx">sıradaki</span>':''}<span class="tag">${G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):''}</span></li>`}).join('');
+    const st=G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):'';
+    return `<li class="${done?'done':''} ${now?'now':''}" title="${st}"><span class="no">${done&&G.phase==='place'?'✓':i+1}</span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}${p.id===nx&&G.round<CELLS-1?' <span class="nx">· sıradaki</span>':''}</li>`}).join('');
+  fitGame();
 }
 // harf seçme klavyesi
 let pickSel=null;
