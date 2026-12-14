@@ -46,6 +46,9 @@ input.code{text-transform:uppercase;letter-spacing:.3em;font-weight:700;text-ali
 .players li.done .dot{background:var(--acc)}
 .players li.now{font-weight:700}
 .players .tag{margin-left:auto;font-size:14px;color:var(--muted)}
+.players .no{width:22px;height:22px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.players li.now .no{background:var(--hi);color:var(--hiInk)}
+.players .nx{font-size:12px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:8px;padding:0 6px}
 .roomcode{font-size:40px;font-weight:800;letter-spacing:.25em;text-align:center;margin:4px 0}
 /* oyun */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -99,7 +102,7 @@ a{color:var(--acc)}
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Bir satır ya da sütunda birden çok kelime olabilir ama aynı kutu o satırda yalnızca bir kelimede sayılır.</p>
-    <p>Tek kişi oynarken harfleri bilgisayar verir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceğini kura belirler, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
 </section>
@@ -113,7 +116,7 @@ a{color:var(--acc)}
     <p class="muted" id="lobbyHint" style="text-align:center;font-size:15px">Arkadaşların bu kodla katılsın.</p>
     <button class="btn2" id="bShare">Kodu paylaş</button>
   </div>
-  <div class="card"><h2 style="font-size:18px">Oyuncular</h2><ul class="players" id="lobbyPlayers"></ul></div>
+  <div class="card"><h2 style="font-size:18px">Oyuncular</h2><ul class="players" id="lobbyPlayers"></ul><p class="muted" id="orderNote" style="font-size:14px;margin:8px 0 0">İlk harfi kimin vereceğini kura belirler. Sonra sıra listedeki sırayla döner.</p></div>
   <div class="stack">
     <button class="btn" id="bStart" hidden>Oyunu başlat</button>
     <p class="muted" id="waitHost" hidden style="text-align:center">Oyunu oda sahibi başlatacak…</p>
@@ -294,6 +297,7 @@ const net={
     const p=this.players.find(x=>x.id===id);this.players=this.players.filter(x=>x.id!==id);
     if(p)toastAll(`${p.name} oyundan ayrıldı.`);
     if(!this.H)return this.pushLobby();
+    const oi=this.H.order.indexOf(id);if(oi>=0&&oi<=this.H.ci)this.H.ci--;
     this.H.order=this.H.order.filter(x=>x!==id);delete this.H.grids[id];
     if(this.H.phase==='call'&&this.H.caller===id)this.hostLetter(randLetter());
     else this.checkAllPlaced();
@@ -304,16 +308,19 @@ const net={
   backToLobby(){this.H=null;this.enterLobby();this.broadcast({t:'tolobby',players:this.players,code:this.code})},
   start(){
     if(this.players.length<1)return;
-    const order=this.players.map(p=>p.id);
-    this.H={order,round:-1,phase:'call',caller:null,letter:'',placed:new Set(),grids:{}};
-    this.broadcast({t:'start',players:this.players});
-    this.hostNext();
+    // ilk oyunda kura; sonraki oyunlarda önceki başlayandan sonraki (hâlâ odada olan) kişi başlar
+    const ids=this.players.map(p=>p.id),prev=(this.lastOrder||[]).slice(1).find(id=>ids.includes(id));
+    const draw=!prev,s=draw?Math.floor(Math.random()*ids.length):ids.indexOf(prev);
+    const order=ids.slice(s).concat(ids.slice(0,s));this.lastOrder=order.slice();
+    this.H={order,ci:-1,round:-1,phase:'call',caller:null,letter:'',placed:new Set(),grids:{}};
+    this.broadcast({t:'start',players:this.players,order,draw});
+    clearTimeout(this.hT);this.hT=setTimeout(()=>this.hostNext(),2500);
   },
   hostNext(){
     const H=this.H;H.round++;clearTimeout(this.hT);
     if(H.round>=CELLS){H.phase='end';this.broadcast({t:'end'});this.hT=setTimeout(()=>this.hostResults(),6000);return}
     H.phase='call';H.letter='';H.placed=new Set();
-    H.caller=H.order[H.round%H.order.length];
+    H.ci=(H.ci+1)%H.order.length;H.caller=H.order[H.ci];
     this.broadcast({t:'turn',round:H.round,caller:H.caller,ms:CALL_SEC*1000,players:this.players});
     this.hT=setTimeout(()=>{if(H.phase==='call')this.hostLetter(randLetter())},CALL_SEC*1000+1500);
   },
@@ -353,8 +360,10 @@ const net={
     if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;if(m.t==='tolobby'||$('#lobby').classList.contains('on')){if(m.t==='tolobby'&&this.role==='guest')this.enterLobby();renderLobby()}return}
     if(m.t==='players'){this.players=m.players;renderNetPlayers();return}
     if(m.t==='toast'){toast(m.text);return}
-    if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[]};
-      $('#netBox').hidden=false;show('game');keepAwake();dictReady.then(renderGrid);return}
+    if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
+      {const me=G.order[0]===myPeerId,nm=nameOf(G.order[0]),w=me?'Sen başlıyorsun':nm+' başlıyor';
+       setCall('',m.draw?'🎲 Kura: '+w:'Sıra döndü: '+w,'Harf verme sırası aşağıdaki listede.');toast((m.draw?'🎲 Kura sonucu: ':'')+(me?'İlk harfi sen vereceksin!':`İlk harfi ${nm} verecek.`),3500)}
+      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);return}
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
       const me=m.caller===myPeerId,cn=nameOf(m.caller);
@@ -384,8 +393,10 @@ function renderLobby(){
 }
 function renderNetPlayers(){
   if(!G||G.mode==='solo')return;
-  $('#gamePlayers').innerHTML=net.players.map(p=>{const done=(G.placedSet||[]).includes(p.id),now=p.id===G.caller;
-    return `<li class="${done?'done':''} ${now?'now':''}"><span class="dot"></span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}<span class="tag">${G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):''}</span></li>`}).join('');
+  const ord=(G.order||[]).map(id=>net.players.find(p=>p.id===id)).filter(Boolean);
+  const list=ord.length?ord:net.players,ci=list.findIndex(p=>p.id===G.caller),nx=list.length>1&&G.phase!=='end'?list[(ci+1)%list.length].id:null;
+  $('#gamePlayers').innerHTML=list.map((p,i)=>{const done=(G.placedSet||[]).includes(p.id),now=p.id===G.caller;
+    return `<li class="${done?'done':''} ${now?'now':''}"><span class="no">${i+1}</span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}${p.id===nx&&G.round<CELLS-1?' <span class="nx">sıradaki</span>':''}<span class="tag">${G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):''}</span></li>`}).join('');
 }
 // harf seçme klavyesi
 let pickSel=null;
