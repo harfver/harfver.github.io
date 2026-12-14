@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kelime Karesi</title>
+<title>Harf Ver</title>
 <meta name="theme-color" content="#1f6f5c">
 <meta name="description" content="5x5 kutucuğa harf yerleştirip kelime kurduğun, tek başına ya da arkadaşlarınla internetten oynanan kelime oyunu.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kelime Karesi">
+<meta name="apple-mobile-web-app-title" content="Harf Ver">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3efe4,#14211d);--card:light-dark(#fffdf7,#1d2e29);--ink:light-dark(#1c2a26,#eef3ef);--muted:light-dark(#5d6d67,#9fb3ab);
@@ -85,15 +85,15 @@ a{color:var(--acc)}
 
 <!-- ana ekran -->
 <section class="scr on" id="home">
-  <div class="logo" aria-hidden="true"><i class="w">K</i><i class="w">A</i><i class="w">L</i><i class="w">E</i><i class="w">M</i><i>R</i><i>Ş</i><i class="w">E</i><i>Ü</i><i>T</i><i class="w">V</i><i>O</i><i class="w">L</i><i>Z</i><i>A</i><i>Ç</i><i>B</i><i class="w">İ</i><i>N</i><i>Ğ</i><i>Y</i><i>D</i><i class="w">Z</i><i>H</i><i>P</i></div>
-  <h1>Kelime Karesi</h1>
+  <div class="logo" aria-hidden="true"><i class="w">H</i><i class="w">A</i><i class="w">R</i><i class="w">F</i><i>Ş</i><i class="w">V</i><i class="w">E</i><i class="w">R</i><i>T</i><i>O</i><i>Ü</i><i>L</i><i>Z</i><i>A</i><i>Ç</i><i>B</i><i>İ</i><i>N</i><i>Ğ</i><i>Y</i><i>D</i><i>K</i><i>M</i><i>P</i><i>U</i></div>
+  <h1>Harf Ver</h1>
   <p class="muted">Söylenen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
   <div class="card stack">
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
     <button class="btn" id="bSolo">Tek kişi oyna</button>
     <button class="btn" id="bHost">Oda kur</button>
-    <div class="row"><input id="joinCode" class="code" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn" id="bJoin" style="flex:0 0 auto">Katıl</button></div>
+    <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
     <p class="err" id="homeErr" role="alert"></p>
   </div>
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
@@ -253,7 +253,7 @@ $('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host'
 $('#bHome').onclick=()=>{net.leave();show('home')};
 
 /* ---------- ağ (PeerJS, oda sahibi yönetir) ---------- */
-const PREFIX='kelimekaresi-v1-';
+const PREFIX='harfver-v1-';
 const CODE_CH='ABCDEFGHJKLMNPRSTUVYZ';
 const peerOpts=(()=>{const q=new URLSearchParams(location.search).get('peer');if(!q)return{debug:0};const[h,p]=q.split(':');return{host:h,port:+(p||9000),path:'/',secure:location.protocol==='https:'&&h!=='localhost',debug:0}})();
 let myPeerId=null;
@@ -412,7 +412,7 @@ $('#bJoin').onclick=()=>{if(!needName())return;const c=$('#joinCode').value.trim
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
 $('#bStart').onclick=()=>net.start();
 $('#bLeave').onclick=()=>{net.leave();show('home')};
-$('#bShare').onclick=async()=>{const t=`Kelime Karesi oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
+$('#bShare').onclick=async()=>{const t=`Harf Ver oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
 $('#bQuit').onclick=()=>{
   if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
   if(confirm(G.mode==='host'?'Oyundan çıkarsan oda kapanır ve oyun herkes için biter. Çıkılsın mı?':'Oyundan çıkmak istiyor musun?')){net.leave();show('home')}

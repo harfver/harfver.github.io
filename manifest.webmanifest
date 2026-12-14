@@ -1,6 +1,6 @@
 {
-  "name": "Kelime Karesi",
-  "short_name": "Kelime Karesi",
+  "name": "Harf Ver",
+  "short_name": "Harf Ver",
   "description": "5x5 kutucuğa harf yerleştirip kelime kurduğun, tek başına ya da arkadaşlarınla oynanan kelime oyunu.",
   "lang": "tr",
   "start_url": "./",

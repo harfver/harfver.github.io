@@ -1,4 +1,4 @@
-# Kelime Karesi
+# Harf Ver
 
 5×5 kutucuğa harf yerleştirip satır ve sütunlarda kelime kurduğun kelime oyunu. Tek başına (harfleri bilgisayar verir) ya da arkadaşlarınla internet üzerinden, oda koduyla oynanır.
 
