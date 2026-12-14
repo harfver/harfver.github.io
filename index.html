@@ -6,6 +6,13 @@
 <title>Harf Ver</title>
 <meta name="theme-color" content="#1f6f5c">
 <meta name="description" content="5x5 kutucuğa harf yerleştirip kelime kurduğun, tek başına ya da arkadaşlarınla internetten oynanan kelime oyunu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://harfver.github.io/">
+<meta property="og:title" content="Harf Ver – arkadaşlarınla kelime oyunu">
+<meta property="og:description" content="Sırayla harf ver, 5×5 tablonda kelime kur, en çok puanı topla. Ücretsiz, indirmeden oyna!">
+<meta property="og:image" content="https://harfver.github.io/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -42,6 +49,18 @@ button{font:inherit;border:0;border-radius:14px;min-height:50px;padding:0 18px;c
 .btn:disabled{opacity:.5;box-shadow:0 4px 0 var(--hiSh)}
 .btn.alt{background:var(--g2);color:var(--on);box-shadow:0 4px 0 var(--g3)}
 .btn.alt:active:not(:disabled){box-shadow:0 1px 0 var(--g3)}
+.shareCard{display:flex;gap:16px;align-items:center;margin:16px 0;padding:16px;border-radius:22px;color:var(--hiInk);
+ background:linear-gradient(135deg,#ffd77a,#f4b942 55%,#eaa52a);box-shadow:0 5px 0 var(--hiSh),0 14px 30px rgba(0,0,0,.22);position:relative;overflow:hidden}
+.shareCard img{width:96px;aspect-ratio:4/5;border-radius:10px;flex:none;transform:rotate(-5deg);box-shadow:0 6px 16px rgba(0,0,0,.3);border:3px solid #fffdf7;background:var(--g2)}
+.shareCard b{display:block;font-size:20px;line-height:1.2}
+.shareCard small{display:block;font-size:14px;margin:3px 0 10px;opacity:.85}
+.shareCard .btn{background:var(--g2);color:var(--on);box-shadow:0 4px 0 var(--g3);min-height:46px;position:relative;overflow:hidden}
+.shareCard .btn:active{box-shadow:0 1px 0 var(--g3)}
+.shine::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 2.8s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+.wiggle{animation:wiggle 3.5s ease-in-out infinite}
+@keyframes wiggle{0%,86%,100%{transform:rotate(-5deg)}90%{transform:rotate(3deg) scale(1.05)}94%{transform:rotate(-8deg) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.shine::after,.wiggle{animation:none}}
 .btn.light{background:var(--cream);color:var(--acc);box-shadow:0 4px 0 var(--creamSh)}
 .btn.light:active:not(:disabled){box-shadow:0 1px 0 var(--creamSh)}
 .btn2{background:var(--glass);color:var(--on);box-shadow:inset 0 0 0 2px var(--glassLine);width:100%;font-weight:600}
@@ -144,6 +163,7 @@ a{color:var(--hi)}
     <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn alt" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
     <p class="err" id="homeErr" role="alert"></p>
   </div>
+  <button class="btn light" id="bInvite">👋 Arkadaşını davet et</button>
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Bir satır ya da sütunda birden çok kelime olabilir ama aynı kutu o satırda yalnızca bir kelimede sayılır.</p>
@@ -185,7 +205,8 @@ a{color:var(--hi)}
   <div class="card" id="rankBox"><ol class="rank" id="rank"></ol></div>
   <p class="muted" id="soloBest"></p>
   <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
-  <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn light" id="bShareRes">📤 Sonucu paylaş</button><button class="btn2" id="bHome">Ana ekran</button></div>
+  <div class="shareCard" id="shareCard"><img id="sharePrev" class="wiggle" alt="Paylaşılacak sonuç görseli"><div style="flex:1;min-width:0"><b id="shareHead">Skorunu göster!</b><small id="shareSub">Arkadaşlarına meydan oku: bu skoru geçebilirler mi?</small><button class="btn shine" id="bShareRes">📤 Sonucu paylaş</button></div></div>
+  <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -301,6 +322,10 @@ function finish(list){
   $('#rankBox').hidden=G.mode==='solo';$('#soloBest').textContent='';
   if(G.mode==='solo'){const b=store.get('kk-best',0);if(me.total>b){store.set('kk-best',me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
   $('#bAgain').hidden=G.mode==='guest';
+  {const won=res.length>1&&me.place===1&&!tie;
+   $('#shareHead').textContent=res.length===1?'Skorunu göster!':won?'Zaferini duyur! 🏆':'Rövanş iste!';
+   $('#shareSub').textContent=res.length===1?'Arkadaşlarına meydan oku: bu skoru geçebilirler mi?':won?'Herkes kimin kazandığını görsün.':'Sonucu paylaş, bir dahakine sen kazan.';
+   $('#sharePrev').removeAttribute('src');setTimeout(()=>{try{$('#sharePrev').src=drawResult().toDataURL('image/jpeg',.7)}catch(e){}},50)}
   show('end');buzz([30,60,30]);updateBest();
 }
 /* ---------- sonucu paylaş: görsel + bağlantı ---------- */
@@ -328,16 +353,17 @@ function drawResult(){const {res,me}=lastRes,W=1080,H=1350,cv=document.createEle
   c.fillStyle='rgba(255,253,247,.8)';c.font=`500 40px ${F}`;
   c.fillText(res.length===1?`${me.words.length} kelime buldum`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
   // tablo
-  const s=118,gp=14,gw=5*s+4*gp,gx=(W-gw)/2,gy=400;
+  const s=118,gp=14,gw=5*s+4*gp,gx=(W-gw)/2,gy=385;
   me.grid.forEach((v,i)=>tile(c,gx+(i%5)*(s+gp),gy+Math.floor(i/5)*(s+gp),s,v,me.cells.has(i),66));
-  let y=gy+5*s+4*gp+70;
+  let y=gy+5*s+4*gp+62;
   // sıralama ya da kelimeler (tek satır, sığdığı kadar)
   const fit=(parts,sep)=>{c.font=`600 36px ${F}`;let out='';for(const p of parts){const t=out?out+sep+p:p;if(c.measureText(t).width>W-140){out+=sep+'…';break}out=t}return out};
   c.fillStyle='#fffdf7';c.font=`600 36px ${F}`;
   const line=res.length>1?fit(res.map(p=>`${p.place}. ${p.name} ${p.total}`),'   '):fit([...me.words].sort((a,b)=>b.length-a.length),' · ');
   if(line)c.fillText(line,W/2,y);
+  c.fillStyle='#f4b942';c.font=`800 40px ${F}`;c.fillText(res.length===1?'Bu skoru geçebilir misin?':'Sıradaki rakip sen ol!',W/2,y+62);
   // bağlantı
-  c.font=`700 42px ${F}`;const lk='Sen de oyna → harfver.github.io',lw=c.measureText(lk).width+80,lx=(W-lw)/2,ly=H-150;
+  c.font=`700 42px ${F}`;const lk='Sen de oyna → harfver.github.io',lw=c.measureText(lk).width+80,lx=(W-lw)/2,ly=H-128;
   c.fillStyle='#c98f1d';rr(c,lx,ly+6,lw,90,45);c.fill();c.fillStyle='#f4b942';rr(c,lx,ly,lw,90,45);c.fill();
   c.fillStyle='#2a1e00';c.textBaseline='middle';c.fillText(lk,W/2,ly+47);
   return cv}
@@ -349,7 +375,12 @@ async function shareResult(){if(!lastRes)return;const text=shareText(),btn=$('#b
     try{await navigator.clipboard.writeText(text+'\n'+SITE);toast('Görsel indirildi, bağlantı kopyalandı.')}catch(e){toast('Görsel indirildi.')}
   }catch(e){if(e&&e.name!=='AbortError')toast('Paylaşılamadı, tekrar dene.')}finally{btn.disabled=false}}
 $('#bShareRes').onclick=shareResult;
-window.__share={drawResult,shareText};
+async function invite(){const text="Harf Ver'de benimle kelime oyunu oynar mısın? Sırayla harf veriyoruz, 5×5 tabloda en çok kelimeyi kuran kazanıyor! 🔤";
+  try{if(navigator.share){await navigator.share({title:'Harf Ver',text,url:SITE});return}
+    await navigator.clipboard.writeText(text+'\n'+SITE);toast('Davet mesajı kopyalandı, arkadaşına gönder!')}
+  catch(e){if(e&&e.name!=='AbortError')toast(SITE)}}
+$('#bInvite').onclick=invite;
+window.__share={drawResult,shareText,invite};
 $('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
 $('#bHome').onclick=()=>{net.leave();show('home')};
 
