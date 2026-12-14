@@ -42,6 +42,8 @@ button{font:inherit;border:0;border-radius:14px;min-height:50px;padding:0 18px;c
 .btn:disabled{opacity:.5;box-shadow:0 4px 0 var(--hiSh)}
 .btn.alt{background:var(--g2);color:var(--on);box-shadow:0 4px 0 var(--g3)}
 .btn.alt:active:not(:disabled){box-shadow:0 1px 0 var(--g3)}
+.btn.light{background:var(--cream);color:var(--acc);box-shadow:0 4px 0 var(--creamSh)}
+.btn.light:active:not(:disabled){box-shadow:0 1px 0 var(--creamSh)}
 .btn2{background:var(--glass);color:var(--on);box-shadow:inset 0 0 0 2px var(--glassLine);width:100%;font-weight:600}
 .btn2:active{background:rgba(255,255,255,.18)}
 .card .btn2{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
@@ -183,7 +185,7 @@ a{color:var(--hi)}
   <div class="card" id="rankBox"><ol class="rank" id="rank"></ol></div>
   <p class="muted" id="soloBest"></p>
   <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
-  <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
+  <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn light" id="bShareRes">📤 Sonucu paylaş</button><button class="btn2" id="bHome">Ana ekran</button></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -290,7 +292,7 @@ function finish(list){
   G.phase='end';startBar(0);
   const res=list.map(p=>({...p,...scoreGrid(p.grid)})).sort((a,b)=>b.total-a.total);
   let place=0,prev=null;res.forEach((p,i)=>{if(p.total!==prev){place=i+1;prev=p.total}p.place=place});
-  const me=res.find(p=>p.id===myId())||res[0];
+  const me=res.find(p=>p.id===myId())||res[0];lastRes={res,me};
   $('#rank').innerHTML=res.map(p=>`<li class="${p.id===myId()?'me':''}"><span class="p">${p.place}.</span><span>${esc(p.name)}</span><span class="s">${p.total}</span></li>`).join('');
   const tie=res.filter(p=>p.place===me.place).length>1;
   $('#endTitle').textContent=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere! 🤝':'Kazandın! 🎉'):`${me.place}. oldun`;
@@ -301,6 +303,53 @@ function finish(list){
   $('#bAgain').hidden=G.mode==='guest';
   show('end');buzz([30,60,30]);updateBest();
 }
+/* ---------- sonucu paylaş: görsel + bağlantı ---------- */
+const SITE='https://harfver.github.io/';
+let lastRes=null;
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function tile(c,x,y,s,ch,yellow,fs){
+  c.fillStyle=yellow?'#c98f1d':'#d9d0b8';rr(c,x,y+s*.07,s,s,s*.2);c.fill();
+  c.fillStyle=yellow?'#f4b942':'#fffdf7';rr(c,x,y,s,s,s*.2);c.fill();
+  if(ch){c.fillStyle=yellow?'#2a1e00':'#1c2a26';c.font=`800 ${fs||s*.6}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x+s/2,y+s*.54)}}
+function shareText(){const {res,me}=lastRes;
+  if(res.length===1)return `Harf Ver'de ${me.total} puan yaptım! Sen kaç yapabilirsin?`;
+  const tie=res.filter(p=>p.place===me.place).length>1;
+  return me.place===1?(tie?`Harf Ver'de ${res.length} kişilik oyunda birinciliği paylaştım (${me.total} puan)!`:`Harf Ver'de ${res.length} kişilik oyunu kazandım (${me.total} puan)!`):`Harf Ver'de ${res.length} kişilik oyunda ${me.place}. oldum (${me.total} puan).`}
+function drawResult(){const {res,me}=lastRes,W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const g=c.createRadialGradient(W/2,-150,50,W/2,200,1500);g.addColorStop(0,'#2a8a72');g.addColorStop(.5,'#1f6f5c');g.addColorStop(1,'#143f35');c.fillStyle=g;c.fillRect(0,0,W,H);
+  // HARF VER
+  const ts=78,tg=12,word='HARFVER',tw=7*ts+6*tg+30;let x=(W-tw)/2;
+  [...word].forEach((ch,i)=>{if(i===4)x+=30;tile(c,x,60,ts,ch,i<4);x+=ts+tg});
+  // başlık
+  const tie=res.filter(p=>p.place===me.place).length>1;
+  const head=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere!':'Kazandım!'):`${me.place}. oldum`;
+  c.fillStyle='#fffdf7';c.textAlign='center';c.textBaseline='alphabetic';c.font=`800 104px ${F}`;c.fillText(head,W/2,290);
+  c.fillStyle='rgba(255,253,247,.8)';c.font=`500 40px ${F}`;
+  c.fillText(res.length===1?`${me.words.length} kelime buldum`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
+  // tablo
+  const s=118,gp=14,gw=5*s+4*gp,gx=(W-gw)/2,gy=400;
+  me.grid.forEach((v,i)=>tile(c,gx+(i%5)*(s+gp),gy+Math.floor(i/5)*(s+gp),s,v,me.cells.has(i),66));
+  let y=gy+5*s+4*gp+70;
+  // sıralama ya da kelimeler (tek satır, sığdığı kadar)
+  const fit=(parts,sep)=>{c.font=`600 36px ${F}`;let out='';for(const p of parts){const t=out?out+sep+p:p;if(c.measureText(t).width>W-140){out+=sep+'…';break}out=t}return out};
+  c.fillStyle='#fffdf7';c.font=`600 36px ${F}`;
+  const line=res.length>1?fit(res.map(p=>`${p.place}. ${p.name} ${p.total}`),'   '):fit([...me.words].sort((a,b)=>b.length-a.length),' · ');
+  if(line)c.fillText(line,W/2,y);
+  // bağlantı
+  c.font=`700 42px ${F}`;const lk='Sen de oyna → harfver.github.io',lw=c.measureText(lk).width+80,lx=(W-lw)/2,ly=H-150;
+  c.fillStyle='#c98f1d';rr(c,lx,ly+6,lw,90,45);c.fill();c.fillStyle='#f4b942';rr(c,lx,ly,lw,90,45);c.fill();
+  c.fillStyle='#2a1e00';c.textBaseline='middle';c.fillText(lk,W/2,ly+47);
+  return cv}
+async function shareResult(){if(!lastRes)return;const text=shareText(),btn=$('#bShareRes');btn.disabled=true;
+  try{const blob=await new Promise(r=>drawResult().toBlob(r,'image/png'));const file=new File([blob],'harf-ver-sonuc.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:text+'\n'+SITE});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='harf-ver-sonuc.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    if(navigator.share){await navigator.share({text,url:SITE});return}
+    try{await navigator.clipboard.writeText(text+'\n'+SITE);toast('Görsel indirildi, bağlantı kopyalandı.')}catch(e){toast('Görsel indirildi.')}
+  }catch(e){if(e&&e.name!=='AbortError')toast('Paylaşılamadı, tekrar dene.')}finally{btn.disabled=false}}
+$('#bShareRes').onclick=shareResult;
+window.__share={drawResult,shareText};
 $('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
 $('#bHome').onclick=()=>{net.leave();show('home')};
 
