@@ -142,6 +142,12 @@ details[open] summary::after{content:"－"}
 .mini i.w{background:var(--hi);border-color:var(--hiSh);color:var(--hiInk)}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--on);padding:11px 18px;border-radius:14px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .toast.on{opacity:1}
+.dlg{position:fixed;inset:0;z-index:60;background:rgba(10,30,25,.55);display:grid;place-items:center;padding:20px;animation:fadeIn .15s ease-out}
+.dlg[hidden]{display:none}
+.dlgBox{background:var(--cream);color:var(--ink);border-radius:22px;padding:22px 20px 18px;width:100%;max-width:360px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.dlgBox b{display:block;font-size:21px;margin-bottom:6px}
+.dlgBox p{color:var(--muted);margin:0 0 18px}
+.dlgBox .btn2{background:transparent;color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
 a{color:var(--hi)}
 .card a{color:var(--acc)}
 #endTitle{text-align:center;font-size:30px;margin-top:12px}
@@ -169,6 +175,7 @@ a{color:var(--hi)}
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
     <button class="btn" id="bSolo">Tek kişi oyna</button>
+    <button class="btn2" id="bSoloNew" hidden>Yeni tek kişilik oyun</button>
     <button class="btn alt" id="bHost">Oda kur</button>
     <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn alt" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
     <p class="err" id="homeErr" role="alert"></p>
@@ -201,7 +208,7 @@ a{color:var(--hi)}
 
 <!-- oyun -->
 <section class="scr" id="game">
-  <div class="top"><span id="roundTxt">Harf 1 / 25</span><b id="scoreLive"></b><button class="btn2" id="bQuit" style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Çık</button></div>
+  <div class="top"><span id="roundTxt">Harf 1 / 25</span><b id="scoreLive"></b><span style="display:flex;gap:6px"><button class="btn2" id="bNew" hidden style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Yeni</button><button class="btn2" id="bQuit" style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Çık</button></span></div>
   <div id="netBox" hidden><ul class="chips" id="gamePlayers" aria-label="Harf verme sırası"></ul></div>
   <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Harf ver</button></div>
   <div class="grid" id="grid" aria-label="Harf tablon"></div>
@@ -220,6 +227,7 @@ a{color:var(--hi)}
 </section>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="dlg" id="dlg" hidden role="alertdialog" aria-modal="true" aria-labelledby="dlgT" aria-describedby="dlgP"><div class="dlgBox"><b id="dlgT"></b><p id="dlgP"></p><div class="row"><button class="btn2" id="dlgNo">Vazgeç</button><button class="btn" id="dlgOk">Tamam</button></div></div></div>
 
 <script src="peerjs.min.js"></script>
 <script>
@@ -312,7 +320,7 @@ let onDeadline=()=>{};
 /* ---------- tek kişi ---------- */
 function startSolo(resume){
   G=resume||{mode:'solo',grid:Array(CELLS).fill(''),round:-1,bag:makeBag(),letter:'',tmp:null,placed:true,phase:'place'};
-  G.mode='solo';$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
+  G.mode='solo';$('#bNew').hidden=false;$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
   dictReady.then(()=>{if(resume&&!G.placed){renderGrid();setCall(G.letter,`Harf: ${G.letter}`,'Bir kutuya dokun, sonra Yerleştir.')}else nextSolo()});
 }
 function nextSolo(){
@@ -507,7 +515,7 @@ const net={
     if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
       {const me=G.order[0]===myPeerId;
        setCall('',me?'İlk harf senden!':`İlk harf ${fromName(nameOf(G.order[0]))}!`,'Sıra aşağıdaki listede.');if(me)buzz([20,40,20])}
-      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);return}
+      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bNew').hidden=true;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);return}
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
       const me=m.caller===myPeerId,cn=nameOf(m.caller);
@@ -573,11 +581,24 @@ $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').cli
 $('#bStart').onclick=()=>net.start();
 $('#bLeave').onclick=()=>{net.leave();show('home')};
 $('#bShare').onclick=async()=>{const t=`Harf Ver oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
-$('#bQuit').onclick=()=>{
+// uygulamaya uygun onay penceresi (tarayıcının confirm'i yerine)
+function ask(title,text,ok){return new Promise(res=>{const d=$('#dlg'),prev=document.activeElement;$('#dlgT').textContent=title;$('#dlgP').textContent=text;$('#dlgOk').textContent=ok||'Tamam';d.hidden=false;$('#dlgNo').focus();
+  const done=v=>{d.hidden=true;removeEventListener('keydown',key);$('#dlgOk').onclick=$('#dlgNo').onclick=d.onclick=null;prev&&prev.focus&&prev.focus();res(v)};
+  const key=e=>{if(e.key==='Escape')done(false)};addEventListener('keydown',key);
+  $('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.onclick=e=>{if(e.target===d)done(false)}})}
+const soloSaved=()=>{const s=store.get('kk-solo',null);return s&&s.grid&&s.round>=0&&s.round<CELLS?s:null};
+$('#bSoloNew').onclick=async()=>{setHomeErr('');const s=soloSaved();
+  if(s&&!await ask('Yeni oyun başlasın mı?',`Yarım kalan oyunun (Harf ${s.round+1} / ${CELLS}) silinecek.`,'Yeni oyun'))return;
+  store.set('kk-solo',null);startSolo(null)};
+$('#bNew').onclick=async()=>{if(G.mode!=='solo')return;
+  if(G.grid.some(Boolean)&&!await ask('Yeni oyun başlasın mı?','Bu oyun silinecek, baştan başlarsın.','Yeni oyun'))return;
+  store.set('kk-solo',null);startSolo(null)};
+$('#bQuit').onclick=async()=>{
   if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
-  if(confirm(G.mode==='host'?'Oyundan çıkarsan oda kapanır ve oyun herkes için biter. Çıkılsın mı?':'Oyundan çıkmak istiyor musun?')){net.leave();show('home')}
+  if(await ask('Oyundan çıkılsın mı?',G.mode==='host'?'Oda kapanır ve oyun herkes için biter.':'Oyun senin için biter, diğerleri devam eder.','Çık')){net.leave();show('home')}
 };
-function updateBest(){const b=store.get('kk-best',0),s=store.get('kk-solo',null);$('#bestSolo').textContent=(b?`Tek kişilik rekorun: ${b} puan. `:'')+(s&&s.round>=0&&s.round<CELLS?'Yarım kalmış bir oyunun var, "Tek kişi oyna" ile devam et.':'')}
+function updateBest(){const b=store.get('kk-best',0),s=soloSaved();$('#bestSolo').textContent=b?`Tek kişilik rekorun: ${b} puan.`:'';
+  $('#bSolo').textContent=s?'Devam et':'Tek kişi oyna';$('#bSoloNew').hidden=!s}
 updateBest();
 // davet linkiyle gelindiyse kodu doldur
 {const k=new URLSearchParams(location.search).get('oda');if(k)$('#joinCode').value=k.toUpperCase().slice(0,4)}
