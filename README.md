@@ -5,13 +5,14 @@
 ## Nasıl oynanır?
 - Sırası gelen oyuncu bir harf seçer, herkes o harfi kendi tablosunda boş bir kutuya koyar.
 - İlk harfi kimin vereceği rastgele seçilir; sıra listedeki sırayla döner. Her yeni oyunda bir sonraki kişi başlar.
-- 25 harf yerleşince tablolar puanlanır: 2 harf 2, 3 harf 3, 4 harf 6, 5 harf 10 puan.
+- 25 harf yerleşince tablolar puanlanır: her satır ve sütunda yalnızca en uzun kelime sayılır. 2 harf 2, 3 harf 3, 4 harf 6, 5 harf 10 puan.
+- Tek kişilik oyunda iki zorluk var: **Kolay** (her turda 3 harften birini seçersin, zor harfler gelmez) ve **Klasik** (tek harf gelir).
 - Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur.
 
 ## Teknik
 - Tek dosyalık web uygulaması (`index.html`), derleme gerekmez. Telefona uygulama olarak kurulabilir.
 - Çevrim içi oyun PeerJS ile oyuncuları doğrudan birbirine bağlar; oda sahibinin telefonu oyunu yönetir.
-- Sözlük: `words.txt` (2–5 harfli Türkçe kelimeler).
+- Sözlük: `words.txt` (2–5 harfli kelimeler, Türk Dil Kurumu Güncel Türkçe Sözlüğü'nden türetilmiş KeNet listesi).
 
 ## Lisanslar
 - Oyun kodu: MIT (`LICENSE`).

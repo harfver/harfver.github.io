@@ -1,9 +1,11 @@
 # Üçüncü taraf bileşenler
 
 ## Kelime listesi (`words.txt`)
-StarlangSoftware Türkçe sözlüğünden (npm paketi `nlptoolkit-dictionary` 1.0.16, `turkish_dictionary.txt`)
-2–5 harfli kelimeler seçilerek türetildi; özel adlar, kısaltmalar ve bazı kaba sözcükler çıkarıldı.
-Kaynak: https://github.com/StarlangSoftware/Dictionary-Js
+Türkçe WordNet KeNet'ten (StarlangSoftware, npm paketi `nlptoolkit-wordnet` 1.0.7, `turkish_wordnet.xml`)
+türetildi. KeNet, Türk Dil Kurumu'nun Güncel Türkçe Sözlüğü'nden (2011 baskısı) oluşturulmuştur.
+2–5 harfli tek sözcükler alındı; özel adlar, ülke adları, kısaltmalar, simgeler, harf adları ve
+kaba sözcükler çıkarıldı.
+Kaynak: https://github.com/StarlangSoftware/TurkishWordNet-Js
 
 ISC License
 
