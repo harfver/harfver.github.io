@@ -418,7 +418,7 @@ const myName=()=>($('#name').value.trim()||'Oyuncu').slice(0,14);
 const net={
   peer:null,conns:{},role:null,players:[],code:'',
   // --- ortak ---
-  leave(){clearTimeout(this.jT);try{this.peer&&this.peer.destroy()}catch(e){}this.peer=null;this.conns={};this.role=null;this.players=[];clearTimeout(this.hT);startBar(0);releaseWake()},
+  leave(){clearTimeout(this.jT);const old=this.peer;this.peer=null;try{old&&old.destroy()}catch(e){}this.conns={};this.role=null;this.players=[];this.H=null;this.lastOrder=null;clearTimeout(this.hT);startBar(0);releaseWake()},
   sendHost(m){const c=Object.values(this.conns)[0];if(c&&c.open)c.send(m)},
   broadcast(m){Object.values(this.conns).forEach(c=>{if(c.open)c.send(m)});this.onMsg(m,myPeerId)},
   // --- oda kur ---
@@ -427,9 +427,10 @@ const net={
     const tryOpen=(n)=>{const code=Array.from({length:4},()=>CODE_CH[Math.random()*CODE_CH.length|0]).join('');
       const p=new Peer(PREFIX+code,peerOpts);this.peer=p;
       p.on('open',id=>{myPeerId=id;this.code=code;this.players=[{id,name:myName()}];setHomeErr('');this.enterLobby()});
-      p.on('error',e=>{if(e.type==='unavailable-id'&&n<5){p.destroy();tryOpen(n+1)}else netError(e)});
+      p.on('error',e=>{if(this.peer!==p)return;if(e.type==='unavailable-id'&&n<5){this.peer=null;p.destroy();tryOpen(n+1)}else netError(e)});
       p.on('connection',c=>this.accept(c));
-      p.on('disconnected',()=>{try{p.reconnect()}catch(e){}});
+      // kapatılan eski odayı yeniden bağlama; yalnızca kopan bağlantıyı onar
+      p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}},1000));
     };tryOpen(0);
   },
   accept(c){
