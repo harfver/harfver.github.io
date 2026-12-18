@@ -107,6 +107,7 @@ details[open] summary::after{content:"－"}
 .chips{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
 .chips li{display:flex;align-items:center;gap:6px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--glassLine);border-radius:20px;padding:3px 10px 3px 3px;font-size:14px;color:var(--on)}
 .chips .no{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:12px;font-weight:800}
+.chips li.off{opacity:.55}
 .chips li.now{background:var(--hi);color:var(--hiInk);box-shadow:0 2px 0 var(--hiSh);font-weight:700}
 .chips li.now .no{background:rgba(0,0,0,.12)}
 .chips li.done .no{background:#cfe9dd;color:var(--acc)}
@@ -188,6 +189,7 @@ a{color:var(--hi)}
     <button class="btn2" id="bSoloNew" hidden>Yeni tek kişilik oyun</button>
     <button class="btn alt" id="bHost">Oda kur</button>
     <div class="row"><input id="joinCode" class="code" style="min-width:0" maxlength="4" placeholder="KOD" autocapitalize="characters" inputmode="text" aria-label="Oda kodu"><button class="btn alt" id="bJoin" style="flex:0 0 auto;width:auto;padding:0 22px">Katıl</button></div>
+    <button class="btn" id="bRejoin" hidden>Oyuna dön</button>
     <p class="err" id="homeErr" role="alert"></p>
   </div>
   <button class="btn light" id="bInvite">👋 Arkadaşını davet et</button>
@@ -195,6 +197,7 @@ a{color:var(--hi)}
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Her satır ve sütunda yalnızca <b>en uzun</b> kelime sayılır. Kelimeler Türk Dil Kurumu'nun Güncel Türkçe Sözlüğü'nden.</p>
     <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Kolay</b> zorlukta her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
+    <p>Bağlantısı kopan oyuncu beklenmez: sırası gelince harfi oyun seçer, harfleri de tablosunda ilk boş kutuya konur. Geri dönmek için aynı kodla <b>Katıl</b>'a ya da ana ekrandaki <b>Oyuna dön</b>'e bas; kaldığın yerden devam edersin.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
 </section>
@@ -234,6 +237,7 @@ a{color:var(--hi)}
   <p class="muted" id="soloBest"></p>
   <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
   <div class="shareCard" id="shareCard"><img id="sharePrev" class="wiggle" alt="Paylaşılacak sonuç görseli"><div style="flex:1;min-width:0"><b id="shareHead">Skorunu göster!</b><small id="shareSub">Arkadaşlarına meydan oku: bu skoru geçebilirler mi?</small><button class="btn shine" id="bShareRes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Sonucu paylaş</button></div></div>
+  <p class="muted" id="waitAgain" hidden style="text-align:center;margin:0">Oda sahibi "Tekrar oyna"ya basınca aynı odada yeni oyun başlar.</p>
   <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
 </section>
 
@@ -329,11 +333,12 @@ gridEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.
 $('#bPlace').onclick=()=>{if(G.tmp==null||G.placed||!G.letter)return;commitPlace(G.tmp)};
 function commitPlace(i){
   G.grid[i]=G.letter;G.tmp=null;G.placed=true;buzz(10);
-  if(G.mode==='solo'){saveSolo();nextSolo()}else{net.placed()}
+  if(G.mode==='solo'){saveSolo();nextSolo()}else{net.placed(i)}
   renderGrid();
 }
 // Telefon kilitliyken kaçan harfi, sıradaki mesaj gelince sessizce ilk boş kutuya koy.
-function fillMissed(){if(G&&G.phase==='place'&&!G.placed&&G.letter){const i=G.tmp!=null?G.tmp:G.grid.findIndex(v=>!v);if(i>=0){G.grid[i]=G.letter;G.tmp=null;G.placed=true}}}
+// (oda sahibi de kaçan harfi aynı kutuya koyar, böylece geri dönünce tablo aynı kalır)
+function fillMissed(){if(G&&G.phase==='place'&&!G.placed&&G.letter){const i=G.grid.findIndex(v=>!v);if(i>=0){G.grid[i]=G.letter;G.tmp=null;G.placed=true}}}
 function autoPlace(){if(G.placed||G.phase!=='place')return;const i=G.tmp!=null?G.tmp:G.grid.findIndex(v=>!v);if(i>=0){toast('Süre doldu, harf ilk boş kutuya kondu.');commitPlace(i)}}
 function setCall(letter,text,sub){const L=$('#curL');L.textContent=letter||'?';L.classList.toggle('empty',!letter);$('#callTxt').textContent=text;$('#callSub').textContent=sub||''}
 let barT=null;
@@ -370,7 +375,7 @@ function finish(list){
   $('#myWords').innerHTML=me.words.length?me.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>';
   $('#rankBox').hidden=G.mode==='solo';$('#soloBest').textContent='';
   if(G.mode==='solo'){const bk='kk-rekor-'+(G.level||'klasik'),b=store.get(bk,0);if(me.total>b){store.set(bk,me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
-  $('#bAgain').hidden=G.mode==='guest';
+  $('#bAgain').hidden=G.mode==='guest';$('#waitAgain').hidden=G.mode!=='guest';
   {const won=res.length>1&&me.place===1&&!tie;
    $('#shareHead').textContent=res.length===1?'Skorunu göster!':won?'Zaferini duyur! 🏆':'Rövanş iste!';
    $('#shareSub').textContent=res.length===1?'Arkadaşlarına meydan oku: bu skoru geçebilirler mi?':won?'Herkes kimin kazandığını görsün.':'Sonucu paylaş, bir dahakine sen kazan.';
@@ -431,137 +436,209 @@ async function invite(){const text="Harf Ver'de benimle kelime oyunu oynar mıs�
 $('#bInvite').onclick=invite;
 window.__share={drawResult,shareText,invite};
 $('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
-$('#bHome').onclick=()=>{net.leave();show('home')};
+$('#bHome').onclick=()=>{net.quit();show('home')};
 
 /* ---------- ağ (PeerJS, oda sahibi yönetir) ---------- */
 const PREFIX='harfver-v1-';
 const CODE_CH='ABCDEFGHJKLMNPRSTUVYZ';
 const peerOpts=(()=>{const q=new URLSearchParams(location.search).get('peer');if(!q)return{debug:0};const[h,p]=q.split(':');return{host:h,port:+(p||9000),path:'/',secure:location.protocol==='https:'&&h!=='localhost',debug:0}})();
 let myPeerId=null;
+const rid=()=>Math.random().toString(36).slice(2,10);
+const REJOIN_MS=3*3600e3; // yarım kalan oyuna 3 saat içinde dönülebilir
 const myId=()=>G&&G.mode!=='solo'?myPeerId:'me';
 const myName=()=>($('#name').value.trim()||'Oyuncu').slice(0,14);
 
 const net={
-  peer:null,conns:{},role:null,players:[],code:'',
+  peer:null,conns:{},role:null,players:[],code:'',seen:{},
   // --- ortak ---
-  leave(){clearTimeout(this.jT);const old=this.peer;this.peer=null;try{old&&old.destroy()}catch(e){}this.conns={};this.role=null;this.players=[];this.H=null;this.lastOrder=null;clearTimeout(this.hT);startBar(0);releaseWake()},
-  sendHost(m){const c=Object.values(this.conns)[0];if(c&&c.open)c.send(m)},
-  broadcast(m){Object.values(this.conns).forEach(c=>{if(c.open)c.send(m)});this.onMsg(m,myPeerId)},
+  // Bağlantıyı kapatır. Eski peer biraz sonra kapanır ki son mesaj ("bye"/"closed") gidebilsin.
+  leave(){clearTimeout(this.jT);clearTimeout(this.rT);clearTimeout(this.aT);clearInterval(this.hb);const old=this.peer;this.peer=null;if(old)setTimeout(()=>{try{old.destroy()}catch(e){}},400);
+    this.conns={};this.role=null;this.players=[];this.H=null;this.lastOrder=null;this.pending=false;this.again=0;this.seen={};clearTimeout(this.hT);startBar(0);releaseWake()},
+  // Kullanıcı kendisi çıkınca: diğerlerine haber ver, geri dönme kaydını sil.
+  quit(){if(this.role==='guest')this.sendHost({t:'bye'});if(this.role==='host')this.broadcast({t:'closed'});store.set('kk-room',null);this.leave();updateRejoin()},
+  sendHost(m){const c=this.conns.host;if(c&&c.open)try{c.send(m)}catch(e){}},
+  broadcast(m){Object.values(this.conns).forEach(c=>{if(c.open)try{c.send(m)}catch(e){}});this.onMsg(m,myPeerId)},
+  online(id){const p=this.players.find(x=>x.id===id);return!!p&&!p.off},
   // --- oda kur ---
   host(){
-    this.leave();this.role='host';setHomeErr('Oda kuruluyor…');
+    this.leave();this.role='host';setHomeErr('Oda kuruluyor…');myPeerId='h'+rid();
     const tryOpen=(n)=>{const code=Array.from({length:4},()=>CODE_CH[Math.random()*CODE_CH.length|0]).join('');
       const p=new Peer(PREFIX+code,peerOpts);this.peer=p;
-      p.on('open',id=>{myPeerId=id;this.code=code;this.players=[{id,name:myName()}];setHomeErr('');this.enterLobby()});
+      p.on('open',()=>{if(this.peer!==p)return;this.code=code;this.players=[{id:myPeerId,name:myName()}];setHomeErr('');this.enterLobby();
+        // yoklama: herkese düzenli "ping"; 9 sn ses vermeyenin bağlantısı koptu sayılır
+        clearInterval(this.hb);this.hb=setInterval(()=>{const now=Date.now();for(const [id,c] of Object.entries(this.conns)){if(c.hb&&now-(this.seen[id]||now)>9000){this.lost(c);try{c.close()}catch(e){}}else if(c.open)try{c.send({t:'ping'})}catch(e){}}},2500)});
       p.on('error',e=>{if(this.peer!==p)return;if(e.type==='unavailable-id'&&n<5){this.peer=null;p.destroy();tryOpen(n+1)}else netError(e)});
-      p.on('connection',c=>this.accept(c));
+      p.on('connection',c=>{if(this.peer===p)this.accept(c)});
       // kapatılan eski odayı yeniden bağlama; yalnızca kopan bağlantıyı onar
       p.on('disconnected',()=>setTimeout(()=>{if(this.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}},1000));
     };tryOpen(0);
   },
   accept(c){
     c.on('data',m=>this.fromGuest(c,m));
-    c.on('close',()=>this.drop(c.peer));c.on('error',()=>this.drop(c.peer));
+    c.on('close',()=>this.lost(c));c.on('error',()=>this.lost(c));
   },
   fromGuest(c,m){
+    if(!m||this.role!=='host')return;
     if(m.t==='hello'){
-      if(this.H){c.send({t:'refuse',why:'Oyun başladı, bu odaya artık katılamazsın.'});setTimeout(()=>c.close(),500);return}
-      if(this.players.length>=8){c.send({t:'refuse',why:'Oda dolu (en fazla 8 kişi).'});setTimeout(()=>c.close(),500);return}
-      this.conns[c.peer]=c;this.players.push({id:c.peer,name:String(m.name||'Oyuncu').slice(0,14)});this.pushLobby();return}
-    if(!this.conns[c.peer])return;
-    this.hostHandle(m,c.peer);
+      const id=String(m.pid||'').slice(0,24)||'g'+rid(),name=String(m.name||'Oyuncu').slice(0,14),known=this.players.find(p=>p.id===id);
+      if(id===myPeerId){c.send({t:'refuse',why:'Bu odaya zaten bağlısın.'});return}
+      if(this.H&&!known){c.send({t:'refuse',why:'Oyun başladı, bu odaya artık katılamazsın.'});setTimeout(()=>c.close(),500);return}
+      if(!known&&this.players.length>=8){c.send({t:'refuse',why:'Oda dolu (en fazla 8 kişi).'});setTimeout(()=>c.close(),500);return}
+      const old=this.conns[id];this.conns[id]=c;c.pid=id;this.seen[id]=Date.now();if(old&&old!==c)try{old.close()}catch(e){}
+      if(known){known.name=name;const was=known.off;known.off=false;if(this.H){if(was)toastAll(`${name} oyuna geri döndü.`);this.resumeFor(c,id);this.broadcast({t:'players',players:this.players});return}}
+      else this.players.push({id,name});
+      this.pushLobby();return}
+    if(!c.pid||this.conns[c.pid]!==c)return;
+    this.seen[c.pid]=Date.now();
+    if(m.t==='pong'){c.hb=true;return}
+    if(m.t==='bye'){delete this.conns[c.pid];this.drop(c.pid);return}
+    this.hostHandle(m,c.pid);
   },
+  // Geri dönen oyuncuya oyunun o anki durumunu gönder.
+  resumeFor(c,id){const H=this.H;
+    if(H.done){c.send({t:'results',list:H.results});return}
+    c.send({t:'resume',players:this.players,order:H.order,round:H.round,phase:H.phase,caller:H.caller,letter:H.letter,auto:H.auto,placed:H.placed.has(id),placedSet:[...H.placed],grid:H.g[id],ms:Math.max(1500,(H.dl||0)-Date.now()),code:this.code})},
+  // Bağlantı habersiz koptu: bekleme odasında listeden çıkar, oyunda "bağlantı yok" diye işaretle.
+  lost(c){const id=c.pid;if(!id||this.conns[id]!==c)return;delete this.conns[id];
+    if(!this.H)return this.drop(id);
+    const p=this.players.find(x=>x.id===id);if(!p||p.off)return;p.off=true;
+    toastAll(`${p.name} bağlantıyı kaybetti. Dönene kadar harfleri kendiliğinden konacak.`);
+    const H=this.H;
+    if(H.phase==='call'&&H.caller===id)this.hostLetter(randLetter(),true);
+    else{this.checkAllPlaced();this.checkGrids()}
+    this.broadcast({t:'players',players:this.players});
+  },
+  // Oyuncu kendisi çıktı: listeden tamamen çıkar.
   drop(id){
-    if(!this.conns[id])return;delete this.conns[id];
-    const p=this.players.find(x=>x.id===id);this.players=this.players.filter(x=>x.id!==id);
-    if(p)toastAll(`${p.name} oyundan ayrıldı.`);
+    const p=this.players.find(x=>x.id===id);if(!p)return;this.players=this.players.filter(x=>x.id!==id);
+    toastAll(`${p.name} oyundan ayrıldı.`);
     if(!this.H)return this.pushLobby();
-    const oi=this.H.order.indexOf(id);if(oi>=0&&oi<=this.H.ci)this.H.ci--;
-    this.H.order=this.H.order.filter(x=>x!==id);delete this.H.grids[id];
-    if(this.H.phase==='call'&&this.H.caller===id)this.hostLetter(randLetter());
-    else this.checkAllPlaced();
+    const H=this.H,oi=H.order.indexOf(id);if(oi>=0&&oi<=H.ci)H.ci--;
+    H.order=H.order.filter(x=>x!==id);delete H.grids[id];
+    if(H.phase==='call'&&H.caller===id)this.hostLetter(randLetter(),true);
+    else{this.checkAllPlaced();this.checkGrids()}
     this.broadcast({t:'players',players:this.players});
   },
   pushLobby(){this.broadcast({t:'lobby',players:this.players,code:this.code})},
   enterLobby(){G={mode:this.role,grid:[]};show('lobby');$('#roomCode').textContent=this.code;$('#bStart').hidden=this.role!=='host';$('#waitHost').hidden=this.role==='host';$('#lobbyHint').textContent=this.role==='host'?'Arkadaşların bu kodla katılsın.':'Oyunun başlamasını bekle.';this.pushLobby&&this.role==='host'&&this.pushLobby()},
-  backToLobby(){this.H=null;this.enterLobby();this.broadcast({t:'tolobby',players:this.players,code:this.code})},
+  // Aynı odada yeni oyun: bağlantısı kopmuş olanlar listeden çıkar.
+  backToLobby(){this.H=null;this.players=this.players.filter(p=>!p.off);this.enterLobby();this.broadcast({t:'tolobby',players:this.players,code:this.code})},
   start(){
-    if(this.players.length<1)return;
+    if(this.players.length<2)return;
     // ilk oyunda kura; sonraki oyunlarda önceki başlayandan sonraki (hâlâ odada olan) kişi başlar
     const ids=this.players.map(p=>p.id),prev=(this.lastOrder||[]).slice(1).find(id=>ids.includes(id));
     const draw=!prev,s=draw?Math.floor(Math.random()*ids.length):ids.indexOf(prev);
     const order=ids.slice(s).concat(ids.slice(0,s));this.lastOrder=order.slice();
-    this.H={order,ci:-1,round:-1,phase:'call',caller:null,letter:'',placed:new Set(),grids:{}};
+    const g={};order.forEach(id=>g[id]=Array(CELLS).fill(''));
+    this.H={order,ci:-1,round:-1,phase:'call',caller:null,letter:'',placed:new Set(),grids:{},g};
     this.broadcast({t:'start',players:this.players,order,draw});
     clearTimeout(this.hT);this.hT=setTimeout(()=>this.hostNext(),2500);
   },
   hostNext(){
-    const H=this.H;H.round++;clearTimeout(this.hT);
-    if(H.round>=CELLS){H.phase='end';this.broadcast({t:'end'});this.hT=setTimeout(()=>this.hostResults(),6000);return}
-    H.phase='call';H.letter='';H.placed=new Set();
-    H.ci=(H.ci+1)%H.order.length;H.caller=H.order[H.ci];
+    const H=this.H;if(!H)return;clearTimeout(this.hT);
+    // yerleştirmeyenlerin harfini ilk boş kutuya koy (oda sahibinin kopyasında)
+    if(H.letter)H.order.forEach(id=>{if(!H.placed.has(id)){const t=H.g[id],i=t.indexOf('');if(i>=0)t[i]=H.letter}});
+    H.round++;
+    if(H.round>=CELLS){H.phase='end';H.letter='';this.broadcast({t:'end'});this.hT=setTimeout(()=>this.hostResults(),6000);this.checkGrids();return}
+    H.phase='call';H.letter='';H.auto=false;H.placed=new Set();
+    H.ci=(H.ci+1)%H.order.length;H.caller=H.order[H.ci];H.dl=Date.now()+CALL_SEC*1000;
     this.broadcast({t:'turn',round:H.round,caller:H.caller,ms:CALL_SEC*1000,players:this.players});
-    this.hT=setTimeout(()=>{if(H.phase==='call')this.hostLetter(randLetter())},CALL_SEC*1000+1500);
+    // sırası gelen bağlı değilse harfi oyun seçer
+    if(!this.online(H.caller)){const r=H.round;this.hT=setTimeout(()=>{if(this.H===H&&H.round===r&&H.phase==='call')this.hostLetter(randLetter(),true)},1200);return}
+    this.hT=setTimeout(()=>{if(H.phase==='call')this.hostLetter(randLetter(),true)},CALL_SEC*1000+1500);
   },
-  hostLetter(L){
+  hostLetter(L,auto){
     const H=this.H;if(!H||H.phase!=='call'||!ALPHA.includes(L))return;clearTimeout(this.hT);
-    H.phase='place';H.letter=L;
-    this.broadcast({t:'letter',round:H.round,letter:L,ms:PLACE_SEC*1000,by:H.caller});
+    H.phase='place';H.letter=L;H.auto=!!auto;H.dl=Date.now()+PLACE_SEC*1000;
+    this.broadcast({t:'letter',round:H.round,letter:L,ms:PLACE_SEC*1000,by:H.caller,auto:H.auto});
     this.hT=setTimeout(()=>{if(H.phase==='place')this.hostNext()},PLACE_SEC*1000+2500);
+    this.checkAllPlaced();
   },
   hostHandle(m,from){
     const H=this.H;if(!H)return;
     if(m.t==='letter'&&H.phase==='call'&&from===H.caller)this.hostLetter(m.letter);
-    if(m.t==='placed'&&H.phase==='place'&&m.round===H.round){H.placed.add(from);this.broadcast({t:'placedSet',placed:[...H.placed]});this.checkAllPlaced()}
-    if(m.t==='grid'&&H.phase==='end'){H.grids[from]=m.grid;if(H.order.every(id=>H.grids[id]))this.hostResults()}
+    if(m.t==='placed'&&H.phase==='place'&&m.round===H.round&&!H.placed.has(from)&&H.g[from]){
+      const t=H.g[from],i=Number.isInteger(m.i)&&m.i>=0&&m.i<CELLS&&!t[m.i]?m.i:t.indexOf('');if(i>=0)t[i]=H.letter;
+      H.placed.add(from);this.broadcast({t:'placedSet',placed:[...H.placed]});this.checkAllPlaced()}
+    if(m.t==='grid'&&H.phase==='end'&&Array.isArray(m.grid)){H.grids[from]=m.grid.slice(0,CELLS).map(v=>ALPHA.includes(v)?v:'');this.checkGrids()}
   },
-  checkAllPlaced(){const H=this.H;if(H&&H.phase==='place'&&H.order.every(id=>H.placed.has(id))){clearTimeout(this.hT);this.hT=setTimeout(()=>this.hostNext(),700)}},
+  // yalnızca bağlı oyuncular beklenir
+  checkAllPlaced(){const H=this.H;if(H&&H.phase==='place'&&H.order.every(id=>H.placed.has(id)||!this.online(id))){clearTimeout(this.hT);this.hT=setTimeout(()=>this.hostNext(),700)}},
+  checkGrids(){const H=this.H;if(H&&H.phase==='end'&&!H.done&&H.order.every(id=>H.grids[id]||!this.online(id)))this.hostResults()},
   hostResults(){
     const H=this.H;if(!H||H.done)return;H.done=true;clearTimeout(this.hT);
-    const list=this.players.filter(p=>H.grids[p.id]).map(p=>({id:p.id,name:p.name,grid:H.grids[p.id]}));
-    this.broadcast({t:'results',list});
+    const list=H.order.map(id=>this.players.find(p=>p.id===id)).filter(Boolean).map(p=>({id:p.id,name:p.name,grid:H.grids[p.id]||H.g[p.id]}));
+    H.results=list;this.broadcast({t:'results',list});
   },
   // --- katıl ---
-  join(code){
-    this.leave();this.role='guest';setHomeErr('Odaya bağlanılıyor…');
-    const p=new Peer(undefined,peerOpts);this.peer=p;
-    p.on('open',id=>{myPeerId=id;const c=p.connect(PREFIX+code,{reliable:true});
-      this.jT=setTimeout(()=>{if(!c.open){setHomeErr('Odaya bağlanılamadı. Kodu kontrol et ya da tekrar dene.');this.leave()}},12000);
-      c.on('open',()=>{clearTimeout(this.jT);this.conns={host:c};this.code=code;setHomeErr('');c.send({t:'hello',name:myName()});this.enterLobby()});
-      c.on('data',m=>this.onMsg(m,'host'));
-      c.on('close',()=>{if(this.role==='guest'){this.leave();if(G&&G.phase!=='end'){show('home');setHomeErr('Oda kapandı ya da bağlantı koptu.')}}});
+  // again: bağlantı koptuktan sonra kendiliğinden yeniden deneme
+  join(code,again){
+    const n=again?(this.again||0)+1:0;this.leave();this.role='guest';this.again=n;this.code=code;
+    if(!again)setHomeErr('Odaya bağlanılıyor…');
+    const saved=store.get('kk-room',null);
+    myPeerId=saved&&saved.code===code&&saved.pid&&Date.now()-saved.t<REJOIN_MS?saved.pid:'g'+rid();
+    store.set('kk-room',{code,pid:myPeerId,t:Date.now()});
+    const p=new Peer(undefined,peerOpts);this.peer=p;this.pending=true;
+    const fail=msg=>{if(this.peer!==p)return;
+      if(again&&n<4){clearTimeout(this.rT);this.rT=setTimeout(()=>{if(this.peer===p)this.join(code,true)},2500);return}
+      this.leave();updateRejoin();show('home');setHomeErr(again?'Odaya yeniden bağlanılamadı. Oda kapanmış olabilir.':msg)};
+    p.on('open',()=>{if(this.peer!==p)return;const c=p.connect(PREFIX+code,{reliable:true});
+      this.jT=setTimeout(()=>{if(this.pending)fail('Odaya bağlanılamadı. Kodu kontrol et ya da tekrar dene.')},12000);
+      c.on('open',()=>{if(this.peer!==p)return;this.conns={host:c};this.seen.host=Date.now();c.send({t:'hello',name:myName(),pid:myPeerId})});
+      c.on('data',m=>{if(this.peer!==p||this.conns.host!==c)return;this.seen.host=Date.now();
+        if(this.pending&&m&&m.t!=='ping'){this.pending=false;clearTimeout(this.jT);if(!again)setHomeErr('');if(again)toast('Yeniden bağlandın.');this.again=0;
+          clearInterval(this.hb);this.hb=setInterval(()=>this.watchHost(),2000)}
+        if(m&&m.t==='ping'){try{c.send({t:'pong'})}catch(e){}return}
+        this.onMsg(m,'host')});
+      c.on('close',()=>{if(this.peer===p&&this.conns.host===c)this.hostLost()});
     });
-    p.on('error',e=>{if(e.type==='peer-unavailable')setHomeErr('Bu kodla bir oda bulunamadı.');else netError(e);this.leave()});
+    p.on('error',e=>{if(this.peer!==p)return;if(this.pending)fail(e.type==='peer-unavailable'?'Bu kodla bir oda bulunamadı.':netMsg(e));else this.hostLost()});
   },
+  // oda sahibinden 10 sn ses gelmezse bağlantı koptu say
+  watchHost(){if(this.role==='guest'&&!this.pending&&Date.now()-(this.seen.host||0)>10000)this.hostLost()},
+  hostLost(){if(this.role!=='guest'||this.pending)return;
+    // sonuç ekranındaysa sessizce bırak; yoksa kendiliğinden yeniden bağlan
+    if(G&&G.phase==='end'&&$('#end').classList.contains('on')){this.leave();return}
+    toast('Bağlantı koptu, yeniden bağlanılıyor…',4000);this.join(this.code,true)},
   // --- herkes: oda sahibinden gelen mesajlar ---
   onMsg(m){
-    if(m.t==='refuse'){this.leave();show('home');setHomeErr(m.why);return}
-    if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;if(m.t==='tolobby'||$('#lobby').classList.contains('on')){if(m.t==='tolobby'&&this.role==='guest')this.enterLobby();renderLobby()}return}
+    if(!m)return;
+    if(m.t==='refuse'){this.leave();store.set('kk-room',null);updateRejoin();show('home');setHomeErr(m.why);return}
+    if(m.t==='closed'){if(this.role!=='guest')return;store.set('kk-room',null);const atEnd=$('#end').classList.contains('on');this.leave();updateRejoin();
+      if(atEnd){$('#waitAgain').hidden=true;toast('Oda sahibi odadan çıktı.')}else{show('home');setHomeErr('Oda kapandı.')}return}
+    if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;if(this.role==='guest'&&(m.t==='tolobby'||!$('#lobby').classList.contains('on')))this.enterLobby();if($('#lobby').classList.contains('on'))renderLobby();return}
     if(m.t==='players'){this.players=m.players;renderNetPlayers();return}
-    if(m.t==='toast'){toast(m.text);return}
-    if(m.t==='start'){this.players=m.players;G={mode:this.role,grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
-      {const me=G.order[0]===myPeerId;
+    if(m.t==='toast'){toast(m.text,3200);return}
+    if(m.t==='start'||m.t==='resume'){this.players=m.players;G={mode:this.role,grid:m.grid?m.grid.slice():Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
+      if(m.t==='start'){const me=G.order[0]===myPeerId;
        setCall('',me?'İlk harf senden!':`İlk harf ${fromName(nameOf(G.order[0]))}!`,'Sıra aşağıdaki listede.');if(me)buzz([20,40,20])}
-      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bNew').hidden=true;$('#offerBox').hidden=true;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);return}
+      $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bNew').hidden=true;$('#offerBox').hidden=true;$('#bPlace').hidden=false;$('#netBox').hidden=false;show('game');keepAwake();renderNetPlayers();dictReady.then(renderGrid);
+      if(m.t==='resume'){G.round=m.round;
+        if(m.phase==='call'&&m.round>=0)this.onMsg({t:'turn',round:m.round,caller:m.caller,ms:m.ms,players:m.players});
+        else if(m.phase==='place'){this.onMsg({t:'letter',round:m.round,letter:m.letter,ms:m.ms,by:m.caller,auto:m.auto});G.placed=m.placed;G.placedSet=m.placedSet||[];renderGrid();renderNetPlayers()}
+        else if(m.phase==='end')this.onMsg({t:'end'});
+        else setCall('','Oyuna geri döndün','Sıradaki harf birazdan gelecek.')}
+      return}
+    if(m.t==='results'){if(!G||G.mode==='solo'||!G.grid||G.grid.length!==CELLS){G={mode:this.role,grid:Array(CELLS).fill(''),phase:'end'}}finish(m.list);releaseWake();return}
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
-      const me=m.caller===myPeerId,cn=nameOf(m.caller);
-      setCall('',me?'Sıra sende!':`${cn} harf seçiyor…`,me?'Bir harf seç, sonra Harf ver\'e dokun.':'');
+      const me=m.caller===myPeerId,cn=nameOf(m.caller),off=!this.online(m.caller);
+      setCall('',me?'Sıra sende!':off?`${cn} bağlı değil, harfi oyun seçecek…`:`${cn} harf seçiyor…`,me?'Bir harf seç, sonra Harf ver\'e dokun.':'');
       $('#pickBox').hidden=!me;$('#bSend').hidden=!me;$('#bPlace').hidden=me;pickSel=null;renderKb();
       if(me)buzz([20,40,20]);
       onDeadline=()=>{if(me&&G.phase==='call'){this.chooseLetter(pickSel||randLetter())}};
       startBar(Date.now()+m.ms,CALL_SEC);renderGrid();renderNetPlayers();return}
     if(m.t==='letter'){G.round=m.round;G.phase='place';G.letter=m.letter;G.placed=false;G.tmp=null;G.placedSet=[];
       $('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;
-      setCall(m.letter,`Harf: ${m.letter}`,`${m.by===myPeerId?'Harfi sen verdin':'Harfi '+nameOf(m.by)+' verdi'}. Bir kutuya yerleştir.`);buzz(15);
+      const who=m.auto?(m.by===myPeerId?'Süre doldu, harfi oyun seçti':'Harfi oyun seçti'):m.by===myPeerId?'Harfi sen verdin':'Harfi '+nameOf(m.by)+' verdi';
+      setCall(m.letter,`Harf: ${m.letter}`,`${who}. Bir kutuya yerleştir.`);buzz(15);
       onDeadline=()=>autoPlace();startBar(Date.now()+m.ms,PLACE_SEC);renderGrid();renderNetPlayers();return}
     if(m.t==='placedSet'){G.placedSet=m.placed;renderNetPlayers();return}
     if(m.t==='end'){fillMissed();G.phase='end';startBar(0);setCall('','Tablolar puanlanıyor…','');renderGrid();
       const g={t:'grid',grid:G.grid};if(this.role==='host')this.hostHandle(g,myPeerId);else this.sendHost(g);return}
-    if(m.t==='results'){finish(m.list);releaseWake();return}
   },
   chooseLetter(L){if(G.phase!=='call')return;G.phase='wait';const m={t:'letter',letter:L};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
-  placed(){const m={t:'placed',round:G.round};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
+  placed(i){const m={t:'placed',round:G.round,i};if(this.role==='host')this.hostHandle(m,myPeerId);else this.sendHost(m)},
 };
 function toastAll(text){if(net.role==='host')net.broadcast({t:'toast',text})}
 // "Cem" → "Cem'den", "Burak" → "Burak'tan", "Oya" → "Oya'dan"
@@ -579,7 +656,7 @@ function renderNetPlayers(){
   const list=ord.length?ord:net.players,ci=list.findIndex(p=>p.id===G.caller),nx=list.length>1&&G.phase!=='end'?list[(ci+1)%list.length].id:null;
   $('#gamePlayers').innerHTML=list.map((p,i)=>{const done=(G.placedSet||[]).includes(p.id),now=p.id===G.caller;
     const st=G.phase==='call'&&now?'harf seçiyor':G.phase==='place'?(done?'yerleştirdi':'yerleştiriyor'):'';
-    return `<li class="${done?'done':''} ${now?'now':''}" title="${st}"><span class="no">${done&&G.phase==='place'?'✓':i+1}</span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}${p.id===nx&&G.round<CELLS-1?' <span class="nx">· sıradaki</span>':''}</li>`}).join('');
+    return `<li class="${done?'done':''} ${now?'now':''} ${p.off?'off':''}" title="${p.off?'bağlantı yok':st}"><span class="no">${done&&G.phase==='place'?'✓':i+1}</span>${esc(p.name)}${p.id===myPeerId?' (sen)':''}${p.off?' <span class="nx">· bağlantı yok</span>':''}${p.id===nx&&G.round<CELLS-1?' <span class="nx">· sıradaki</span>':''}</li>`}).join('');
   fitGame();
 }
 // harf seçme klavyesi
@@ -587,15 +664,15 @@ let pickSel=null;
 function renderKb(){$('#kb').innerHTML=ALPHA.map(L=>`<button data-l="${L}" class="${pickSel===L?'sel':''}">${L}</button>`).join('');$('#bSend').disabled=!pickSel;if(pickSel){const e=$('#curL');e.textContent=pickSel;e.classList.remove('empty')}}
 $('#kb').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickSel=b.dataset.l;renderKb();buzz(5)};
 $('#bSend').onclick=()=>{if(pickSel)net.chooseLetter(pickSel)};
-function netError(e){
-  const msg={'network':'İnternet bağlantısı yok ya da zayıf.','server-error':'Bağlantı sunucusuna ulaşılamadı, biraz sonra tekrar dene.','browser-incompatible':'Bu tarayıcı çevrim içi oyunu desteklemiyor.','socket-error':'Bağlantı sunucusuna ulaşılamadı.','socket-closed':'Bağlantı koptu.'}[e&&e.type]||'Bağlantı kurulamadı.';
-  if($('#home').classList.contains('on'))setHomeErr(msg);else{toast(msg,4000)}
-}
+const netMsg=e=>({'network':'İnternet bağlantısı yok ya da zayıf.','server-error':'Bağlantı sunucusuna ulaşılamadı, biraz sonra tekrar dene.','browser-incompatible':'Bu tarayıcı çevrim içi oyunu desteklemiyor.','socket-error':'Bağlantı sunucusuna ulaşılamadı.','socket-closed':'Bağlantı koptu.'}[e&&e.type]||'Bağlantı kurulamadı.');
+function netError(e){const msg=netMsg(e);if($('#home').classList.contains('on'))setHomeErr(msg);else{toast(msg,4000)}}
 const setHomeErr=t=>{$('#homeErr').textContent=t};
 // ekran açık kalsın
 let wake=null;const keepAwake=async()=>{try{wake=await navigator.wakeLock.request('screen')}catch(e){}};
 const releaseWake=()=>{try{wake&&wake.release()}catch(e){}wake=null};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G&&G.mode!=='solo'&&G.phase!=='end'&&net.role)keepAwake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(G&&G.mode!=='solo'&&G.phase!=='end'&&net.role)keepAwake();
+  // telefon kilitten açılınca: bağlantı koptuysa hemen yeniden bağlan
+  if(net.role==='guest'&&!net.pending){const c=net.conns.host;if(!c||!c.open)net.hostLost();else net.seen.host=Math.max(net.seen.host||0,Date.now()-6000)}});
 
 /* ---------- düğmeler ---------- */
 const needName=()=>{if(!$('#name').value.trim()){setHomeErr('Önce adını yaz.');$('#name').focus();return false}store.set('kk-name',$('#name').value.trim());return true};
@@ -606,7 +683,7 @@ $('#bHost').onclick=()=>{if(needName())net.host()};
 $('#bJoin').onclick=()=>{if(!needName())return;const c=$('#joinCode').value.trim().toLocaleUpperCase('en');if(!/^[A-Z]{4}$/.test(c)){setHomeErr('Oda kodu 4 harf olmalı.');return}net.join(c)};
 $('#joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('#bJoin').click()});
 $('#bStart').onclick=()=>net.start();
-$('#bLeave').onclick=()=>{net.leave();show('home')};
+$('#bLeave').onclick=()=>{net.quit();show('home')};
 $('#bShare').onclick=async()=>{const t=`Harf Ver oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
 // uygulamaya uygun onay penceresi (tarayıcının confirm'i yerine)
 function ask(title,text,ok){return new Promise(res=>{const d=$('#dlg'),prev=document.activeElement;$('#dlgT').textContent=title;$('#dlgP').textContent=text;$('#dlgOk').textContent=ok||'Tamam';d.hidden=false;$('#dlgNo').focus();
@@ -622,17 +699,21 @@ $('#bNew').onclick=async()=>{if(G.mode!=='solo')return;
   soloLevel=G.level||soloLevel;store.set('kk-solo',null);startSolo(null)};
 $('#bQuit').onclick=async()=>{
   if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
-  if(await ask('Oyundan çıkılsın mı?',G.mode==='host'?'Oda kapanır ve oyun herkes için biter.':'Oyun senin için biter, diğerleri devam eder.','Çık')){net.leave();show('home')}
+  if(await ask('Oyundan çıkılsın mı?',G.mode==='host'?'Oda kapanır ve oyun herkes için biter.':'Oyun senin için biter, diğerleri devam eder.','Çık')){net.quit();show('home')}
 };
 function updateBest(){const b=store.get('kk-rekor-'+soloLevel,0),s=soloSaved();$('#bestSolo').textContent=b?`${soloLevel==='kolay'?'Kolay':'Klasik'} rekorun: ${b} puan.`:'';
   $('#lvSeg').hidden=$('#lvInfo').hidden=!!s;
   $('#bSolo').textContent=s?'Devam et':'Tek kişi oyna';$('#bSoloNew').hidden=!s}
 renderLevel();updateBest();
+// yanlışlıkla kapanan oyuna dönüş
+function updateRejoin(){const r=store.get('kk-room',null),ok=r&&r.code&&Date.now()-r.t<REJOIN_MS&&!net.role;$('#bRejoin').hidden=!ok;if(ok){$('#bRejoin').textContent=`Oyuna dön (${r.code})`;$('#joinCode').value=r.code}}
+$('#bRejoin').onclick=()=>{const r=store.get('kk-room',null);if(r&&needName()){setHomeErr('Oyuna bağlanılıyor…');$('#bRejoin').hidden=true;net.join(r.code)}};
+updateRejoin();
 // davet linkiyle gelindiyse kodu doldur
 {const k=new URLSearchParams(location.search).get('oda');if(k)$('#joinCode').value=k.toUpperCase().slice(0,4)}
 
 if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__kk={scoreGrid,bestLine,dictReady,get DICT(){return DICT}};
+window.__kk={scoreGrid,bestLine,dictReady,net,get DICT(){return DICT},get G(){return G}};
 }
 </script>
 </body>
