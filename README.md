@@ -7,7 +7,7 @@
 - İlk harfi kimin vereceği rastgele seçilir; sıra listedeki sırayla döner. Her yeni oyunda bir sonraki kişi başlar.
 - Bağlantısı kopan oyuncu beklenmez; harfi oyun seçer ve harfleri ilk boş kutuya konur. Oyuncu aynı kodla ya da ana ekrandaki **Oyuna dön** ile kaldığı yerden devam eder. Oyun bitince oda sahibi **Tekrar oyna** ile aynı odada yeni oyun başlatır.
 - 25 harf yerleşince tablolar puanlanır: her satır ve sütunda yalnızca en uzun kelime sayılır. 2 harf 2, 3 harf 3, 4 harf 6, 5 harf 10 puan.
-- Tek kişilik oyunda iki zorluk var: **Kolay** (her turda 3 harften birini seçersin, zor harfler gelmez) ve **Klasik** (tek harf gelir).
+- Tek kişilik oyunda iki tür var: **Seçmeli** (her turda 3 harften birini seçersin, zor harfler gelmez) ve **Klasik** (tek harf gelir).
 - Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur.
 
 ## Teknik

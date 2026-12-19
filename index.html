@@ -183,7 +183,7 @@ a{color:var(--hi)}
   <div class="card stack">
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
-    <div class="seg" id="lvSeg" role="radiogroup" aria-label="Tek kişilik zorluk"><button role="radio" data-lv="kolay">Kolay</button><button role="radio" data-lv="klasik">Klasik</button></div>
+    <div class="seg" id="lvSeg" role="radiogroup" aria-label="Tek kişilik oyun türü"><button role="radio" data-lv="kolay">Seçmeli</button><button role="radio" data-lv="klasik">Klasik</button></div>
     <small class="muted" id="lvInfo" style="display:block;font-size:14px"></small>
     <button class="btn" id="bSolo">Tek kişi oyna</button>
     <button class="btn2" id="bSoloNew" hidden>Yeni tek kişilik oyun</button>
@@ -196,7 +196,7 @@ a{color:var(--hi)}
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Her satır ve sütunda yalnızca <b>en uzun</b> kelime sayılır. Kelimeler Türk Dil Kurumu'nun Güncel Türkçe Sözlüğü'nden.</p>
-    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Kolay</b> zorlukta her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Seçmeli</b> oyunda her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
     <p>Bağlantısı kopan oyuncu beklenmez: sırası gelince harfi oyun seçer, harfleri de tablosunda ilk boş kutuya konur. Geri dönmek için aynı kodla <b>Katıl</b>'a ya da ana ekrandaki <b>Oyuna dön</b>'e bas; kaldığın yerden devam edersin.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
@@ -300,12 +300,13 @@ function makeBag(){
   return bag;
 }
 
-// Kolay zorluk: her turda 3 harf (en az bir ünlü, bir ünsüz); zor harfler (Ğ, J, F) gelmez.
+// Seçmeli (iç adı 'kolay'): her turda 3 harf (en az bir ünlü, bir ünsüz); zor harfler (Ğ, J, F) gelmez.
 const EASY={A:12,E:11,İ:8,I:4,O:4,U:4,Ü:3,Ö:2,K:6,L:6,R:7,N:6,T:5,M:5,S:5,D:4,Y:4,B:3,Ş:3,Z:3,Ç:2,G:2,C:2,H:2,P:2,V:2};
 function makeOffer(){const pick=(pool,not)=>{pool=pool.filter(k=>!not.includes(k));const t=pool.reduce((a,k)=>a+EASY[k],0);let x=Math.random()*t;for(const k of pool){x-=EASY[k];if(x<=0)return k}return pool[0]};
   const ks=Object.keys(EASY),o=[];o.push(pick(ks.filter(k=>VOW.has(k)),o));o.push(pick(ks.filter(k=>!VOW.has(k)),o));o.push(pick(ks,o));
   for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
-const LV_TXT={kolay:'Kolay: her turda 3 harften birini sen seçersin.',klasik:'Klasik: her turda tek harf gelir.'};
+const LV_NAME={kolay:'Seçmeli',klasik:'Klasik'};
+const LV_TXT={kolay:'Seçmeli: her turda 3 harften birini sen seçersin.',klasik:'Klasik: her turda tek harf gelir.'};
 let soloLevel=store.get('kk-level','kolay')==='klasik'?'klasik':'kolay';
 function renderLevel(){document.querySelectorAll('#lvSeg button').forEach(b=>b.setAttribute('aria-checked',b.dataset.lv===soloLevel));$('#lvInfo').textContent=LV_TXT[soloLevel]}
 $('#lvSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;soloLevel=b.dataset.lv;store.set('kk-level',soloLevel);renderLevel();updateBest()};
@@ -405,7 +406,7 @@ function drawResult(){const {res,me}=lastRes,W=1080,H=1350,cv=document.createEle
   const head=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere!':'Kazandım!'):`${me.place}. oldum`;
   c.fillStyle='#fffdf7';c.textAlign='center';c.textBaseline='alphabetic';c.font=`800 104px ${F}`;c.fillText(head,W/2,290);
   c.fillStyle='rgba(255,253,247,.8)';c.font=`500 40px ${F}`;
-  c.fillText(res.length===1?`${me.words.length} kelime · ${G&&G.level==='klasik'?'Klasik':'Kolay'}`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
+  c.fillText(res.length===1?`${me.words.length} kelime · ${LV_NAME[G&&G.level==='klasik'?'klasik':'kolay']}`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
   // tablo
   const s=118,gp=14,gw=5*s+4*gp,gx=(W-gw)/2,gy=385;
   me.grid.forEach((v,i)=>tile(c,gx+(i%5)*(s+gp),gy+Math.floor(i/5)*(s+gp),s,v,me.cells.has(i),66));
@@ -701,8 +702,9 @@ $('#bQuit').onclick=async()=>{
   if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
   if(await ask('Oyundan çıkılsın mı?',G.mode==='host'?'Oda kapanır ve oyun herkes için biter.':'Oyun senin için biter, diğerleri devam eder.','Çık')){net.quit();show('home')}
 };
-function updateBest(){const b=store.get('kk-rekor-'+soloLevel,0),s=soloSaved();$('#bestSolo').textContent=b?`${soloLevel==='kolay'?'Kolay':'Klasik'} rekorun: ${b} puan.`:'';
-  $('#lvSeg').hidden=$('#lvInfo').hidden=!!s;
+function updateBest(){const b=store.get('kk-rekor-'+soloLevel,0),s=soloSaved();$('#bestSolo').textContent=b?`${LV_NAME[soloLevel]} rekorun: ${b} puan.`:'';
+  // seçim her zaman görünür; yarım oyun kendi türüyle devam eder, seçim yeni oyunda geçerli
+  const sl=s&&(s.level||'klasik');$('#lvInfo').textContent=s&&sl!==soloLevel?`Yarım kalan oyunun ${LV_NAME[sl]}. Seçtiğin tür yeni oyunda geçerli.`:LV_TXT[soloLevel];
   $('#bSolo').textContent=s?'Devam et':'Tek kişi oyna';$('#bSoloNew').hidden=!s}
 renderLevel();updateBest();
 // yanlışlıkla kapanan oyuna dönüş
