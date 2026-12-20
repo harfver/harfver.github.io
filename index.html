@@ -97,6 +97,13 @@ details[open] summary::after{content:"－"}
 .players li.now .no{background:var(--hi);color:var(--hiInk)}
 .players .nx{font-size:12px;font-weight:700;color:var(--acc);background:#e3f2eb;border-radius:8px;padding:1px 7px}
 .seg[hidden]{display:none}
+.champ{margin:6px auto 10px;width:fit-content;max-width:100%;background:var(--hi);color:var(--hiInk);font-weight:700;border-radius:999px;padding:7px 16px;box-shadow:0 3px 0 var(--hiSh);text-align:center;font-size:15px}
+.champ[hidden]{display:none}
+.daily .dhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:18px}
+.daily .dhead span{font-size:14px;color:var(--muted)}
+.daily small{display:block;margin:4px 0 12px;font-size:14px}
+.daily .row{display:flex;gap:8px}
+#boardList:empty::after{content:'Bugün henüz kimse oynamadı. İlk sen ol!';color:var(--muted)}
 .seg{display:flex;gap:4px;background:#efe9da;border-radius:14px;padding:4px}
 .seg button{flex:1;min-height:40px;background:transparent;color:var(--muted);font-weight:700;border-radius:10px}
 .seg button[aria-checked="true"]{background:#fff;color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.14)}
@@ -179,7 +186,13 @@ a{color:var(--hi)}
 <!-- ana ekran -->
 <section class="scr on" id="home">
   <h1 class="brand" aria-label="Harf Ver"><span aria-hidden="true"><i>H</i><i>A</i><i>R</i><i>F</i></span><span aria-hidden="true"><i>V</i><i>E</i><i>R</i></span></h1>
+  <p class="champ" id="champ" hidden></p>
   <p class="tagline">Verilen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
+  <div class="card daily" id="dailyCard">
+    <div class="dhead"><b>☀️ Günün oyunu</b><span id="dailyDate"></span></div>
+    <small class="muted" id="dailyInfo">Herkes aynı harflerle oynar, günde bir hak. Adın sıralamada görünür.</small>
+    <div class="row"><button class="btn" id="bDaily">Oyna</button><button class="btn2" id="bBoard" style="flex:0 0 auto;width:auto;padding:0 16px">Sıralama</button></div>
+  </div>
   <div class="card stack">
     <label for="name" class="muted">Adın</label>
     <input id="name" maxlength="14" autocomplete="nickname" placeholder="Adını yaz">
@@ -196,10 +209,19 @@ a{color:var(--hi)}
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Her satır ve sütunda yalnızca <b>en uzun</b> kelime sayılır. Kelimeler Türk Dil Kurumu'nun Güncel Türkçe Sözlüğü'nden.</p>
-    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Seçmeli</b> oyunda her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Seçmeli</b> oyunda her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. <b>Günün oyunu</b>nda herkes aynı harf seçenekleriyle oynar; günde bir hak vardır. Gün birincisinin adı ertesi gün ana ekranda yıldızıyla görünür. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
     <p>Bağlantısı kopan oyuncu beklenmez: sırası gelince harfi oyun seçer, harfleri de tablosunda ilk boş kutuya konur. Geri dönmek için aynı kodla <b>Katıl</b>'a ya da ana ekrandaki <b>Oyuna dön</b>'e bas; kaldığın yerden devam edersin.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
+</section>
+
+<!-- günün sıralaması -->
+<section class="scr" id="board">
+  <h2>Günün sıralaması</h2>
+  <p class="muted" id="boardSub" style="margin-top:-6px"></p>
+  <p class="champ" id="boardChamp" hidden></p>
+  <div class="card"><ol class="rank" id="boardList"></ol><p class="muted" id="boardMe" style="margin:10px 0 0;text-align:center"></p></div>
+  <div class="stack"><button class="btn" id="bBoardPlay" hidden>Günün oyununu oyna</button><button class="btn2" id="bBoardBack">Ana ekran</button></div>
 </section>
 
 <!-- bekleme odası -->
@@ -302,9 +324,14 @@ function makeBag(){
 
 // Seçmeli (iç adı 'kolay'): her turda 3 harf (en az bir ünlü, bir ünsüz); zor harfler (Ğ, J, F) gelmez.
 const EASY={A:12,E:11,İ:8,I:4,O:4,U:4,Ü:3,Ö:2,K:6,L:6,R:7,N:6,T:5,M:5,S:5,D:4,Y:4,B:3,Ş:3,Z:3,Ç:2,G:2,C:2,H:2,P:2,V:2};
-function makeOffer(){const pick=(pool,not)=>{pool=pool.filter(k=>!not.includes(k));const t=pool.reduce((a,k)=>a+EASY[k],0);let x=Math.random()*t;for(const k of pool){x-=EASY[k];if(x<=0)return k}return pool[0]};
+function makeOffer(rnd=Math.random){const pick=(pool,not)=>{pool=pool.filter(k=>!not.includes(k));const t=pool.reduce((a,k)=>a+EASY[k],0);let x=rnd()*t;for(const k of pool){x-=EASY[k];if(x<=0)return k}return pool[0]};
   const ks=Object.keys(EASY),o=[];o.push(pick(ks.filter(k=>VOW.has(k)),o));o.push(pick(ks.filter(k=>!VOW.has(k)),o));o.push(pick(ks,o));
-  for(let i=o.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
+  for(let i=o.length-1;i>0;i--){const j=rnd()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
+// Günün oyunu: aynı gün herkes aynı seçenekleri görür (skor/daily.js ile birebir aynı olmalı)
+function fnv(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function dailyOffers(day){const r=mulberry32(fnv('harfver:'+day));return Array.from({length:25},()=>makeOffer(r))}
+const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10); // Türkiye saati
 const LV_NAME={kolay:'Seçmeli',klasik:'Klasik'};
 const LV_TXT={kolay:'Seçmeli: her turda 3 harften birini sen seçersin.',klasik:'Klasik: her turda tek harf gelir.'};
 let soloLevel=store.get('kk-level','kolay')==='klasik'?'klasik':'kolay';
@@ -334,7 +361,7 @@ gridEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.
 $('#bPlace').onclick=()=>{if(G.tmp==null||G.placed||!G.letter)return;commitPlace(G.tmp)};
 function commitPlace(i){
   G.grid[i]=G.letter;G.tmp=null;G.placed=true;buzz(10);
-  if(G.mode==='solo'){saveSolo();nextSolo()}else{net.placed(i)}
+  if(G.mode==='solo'){if(G.daily)G.moves.push([i,G.grid[i]]);saveSolo();nextSolo()}else{net.placed(i)}
   renderGrid();
 }
 // Telefon kilitliyken kaçan harfi, sıradaki mesaj gelince sessizce ilk boş kutuya koy.
@@ -351,17 +378,17 @@ let onDeadline=()=>{};
 function startSolo(resume){
   G=resume||{mode:'solo',level:soloLevel,grid:Array(CELLS).fill(''),round:-1,bag:makeBag(),letter:'',tmp:null,placed:true,phase:'place'};
   if(!G.level)G.level='klasik';
-  G.mode='solo';$('#bNew').hidden=false;$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
+  G.mode='solo';$('#bNew').hidden=!!G.daily;$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
   dictReady.then(()=>{if(resume&&!G.placed){soloCall();renderOffer();renderGrid()}else nextSolo()});
 }
 function nextSolo(){
   G.round++;
-  if(G.round>=CELLS){store.set('kk-solo',null);renderOffer();return finish([{id:'me',name:myName(),grid:G.grid}])}
+  if(G.round>=CELLS){store.set(G.daily?'kk-daily':'kk-solo',null);renderOffer();return finish([{id:'me',name:myName(),grid:G.grid}])}
   G.placed=false;G.tmp=null;G.phase='place';
-  if(G.level==='kolay'){G.offer=makeOffer();G.letter=''}else{G.offer=null;G.letter=G.bag[G.round]}
+  if(G.level==='kolay'){G.offer=G.daily?G.offers[G.round]:makeOffer();G.letter=''}else{G.offer=null;G.letter=G.bag[G.round]}
   saveSolo();soloCall();renderOffer();renderGrid();
 }
-const saveSolo=()=>store.set('kk-solo',G&&G.mode==='solo'?G:null);
+const saveSolo=()=>{if(G&&G.mode==='solo')store.set(G.daily?'kk-daily':'kk-solo',G)};
 
 /* ---------- sonuç ---------- */
 function finish(list){
@@ -375,8 +402,9 @@ function finish(list){
   $('#myMini').innerHTML=me.grid.map((v,i)=>`<i class="${me.cells.has(i)?'w':''}">${v}</i>`).join('');
   $('#myWords').innerHTML=me.words.length?me.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>';
   $('#rankBox').hidden=G.mode==='solo';$('#soloBest').textContent='';
-  if(G.mode==='solo'){const bk='kk-rekor-'+(G.level||'klasik'),b=store.get(bk,0);if(me.total>b){store.set(bk,me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
-  $('#bAgain').hidden=G.mode==='guest';$('#waitAgain').hidden=G.mode!=='guest';
+  if(G.daily){$('#soloBest').textContent='Sıralamaya gönderiliyor…';submitDaily()}
+  else if(G.mode==='solo'){const bk='kk-rekor-'+(G.level||'klasik'),b=store.get(bk,0);if(me.total>b){store.set(bk,me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
+  $('#bAgain').hidden=G.mode==='guest';$('#bAgain').textContent=G.daily?'Günün sıralaması':'Tekrar oyna';$('#waitAgain').hidden=G.mode!=='guest';
   {const won=res.length>1&&me.place===1&&!tie;
    $('#shareHead').textContent=res.length===1?'Skorunu göster!':won?'Zaferini duyur! 🏆':'Rövanş iste!';
    $('#shareSub').textContent=res.length===1?'Arkadaşlarına meydan oku: bu skoru geçebilirler mi?':won?'Herkes kimin kazandığını görsün.':'Sonucu paylaş, bir dahakine sen kazan.';
@@ -392,6 +420,7 @@ function tile(c,x,y,s,ch,yellow,fs){
   c.fillStyle=yellow?'#f4b942':'#fffdf7';rr(c,x,y,s,s,s*.2);c.fill();
   if(ch){c.fillStyle=yellow?'#2a1e00':'#1c2a26';c.font=`800 ${fs||s*.6}px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x+s/2,y+s*.54)}}
 function shareText(){const {res,me}=lastRes;
+  if(res.length===1&&G&&G.daily){const d=store.get('kk-daily-done',null);return `Harf Ver günün oyununda ${me.total} puan yaptım${d&&d.day===G.daily&&d.rank?`, ${d.rank}. sıradayım`:''}! Sen kaç yapabilirsin?`}
   if(res.length===1)return `Harf Ver'de ${me.total} puan yaptım! Sen kaç yapabilirsin?`;
   const tie=res.filter(p=>p.place===me.place).length>1;
   return me.place===1?(tie?`Harf Ver'de ${res.length} kişilik oyunda birinciliği paylaştım (${me.total} puan)!`:`Harf Ver'de ${res.length} kişilik oyunu kazandım (${me.total} puan)!`):`Harf Ver'de ${res.length} kişilik oyunda ${me.place}. oldum (${me.total} puan).`}
@@ -406,7 +435,7 @@ function drawResult(){const {res,me}=lastRes,W=1080,H=1350,cv=document.createEle
   const head=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere!':'Kazandım!'):`${me.place}. oldum`;
   c.fillStyle='#fffdf7';c.textAlign='center';c.textBaseline='alphabetic';c.font=`800 104px ${F}`;c.fillText(head,W/2,290);
   c.fillStyle='rgba(255,253,247,.8)';c.font=`500 40px ${F}`;
-  c.fillText(res.length===1?`${me.words.length} kelime · ${LV_NAME[G&&G.level==='klasik'?'klasik':'kolay']}`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
+  c.fillText(res.length===1?`${me.words.length} kelime · ${G&&G.daily?'Günün oyunu':LV_NAME[G&&G.level==='klasik'?'klasik':'kolay']}`:`${me.total} puan · ${res.length} oyuncu`,W/2,350);
   // tablo
   const s=118,gp=14,gw=5*s+4*gp,gx=(W-gw)/2,gy=385;
   me.grid.forEach((v,i)=>tile(c,gx+(i%5)*(s+gp),gy+Math.floor(i/5)*(s+gp),s,v,me.cells.has(i),66));
@@ -436,8 +465,8 @@ async function invite(){const text="Harf Ver'de benimle kelime oyunu oynar mıs�
   catch(e){if(e&&e.name!=='AbortError')toast(SITE)}}
 $('#bInvite').onclick=invite;
 window.__share={drawResult,shareText,invite};
-$('#bAgain').onclick=()=>{if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
-$('#bHome').onclick=()=>{net.quit();show('home')};
+$('#bAgain').onclick=()=>{if(G.daily)showBoard();else if(G.mode==='solo')startSolo();else if(G.mode==='host')net.backToLobby()};
+$('#bHome').onclick=()=>{net.quit();show('home');updateDaily()};
 
 /* ---------- ağ (PeerJS, oda sahibi yönetir) ---------- */
 const PREFIX='harfver-v1-';
@@ -695,11 +724,11 @@ const soloSaved=()=>{const s=store.get('kk-solo',null);return s&&s.grid&&s.round
 $('#bSoloNew').onclick=async()=>{setHomeErr('');const s=soloSaved();
   if(s&&!await ask('Yeni oyun başlasın mı?',`Yarım kalan oyunun (Harf ${s.round+1} / ${CELLS}) silinecek.`,'Yeni oyun'))return;
   store.set('kk-solo',null);startSolo(null)};
-$('#bNew').onclick=async()=>{if(G.mode!=='solo')return;
+$('#bNew').onclick=async()=>{if(G.mode!=='solo'||G.daily)return;
   if(G.grid.some(Boolean)&&!await ask('Yeni oyun başlasın mı?','Bu oyun silinecek, baştan başlarsın.','Yeni oyun'))return;
   soloLevel=G.level||soloLevel;store.set('kk-solo',null);startSolo(null)};
 $('#bQuit').onclick=async()=>{
-  if(G.mode==='solo'){saveSolo();show('home');updateBest();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
+  if(G.mode==='solo'){saveSolo();show('home');updateBest();updateDaily();toast('Oyun kaydedildi, kaldığın yerden devam edebilirsin.');return}
   if(await ask('Oyundan çıkılsın mı?',G.mode==='host'?'Oda kapanır ve oyun herkes için biter.':'Oyun senin için biter, diğerleri devam eder.','Çık')){net.quit();show('home')}
 };
 function updateBest(){const b=store.get('kk-rekor-'+soloLevel,0),s=soloSaved();$('#bestSolo').textContent=b?`${LV_NAME[soloLevel]} rekorun: ${b} puan.`:'';
@@ -707,6 +736,62 @@ function updateBest(){const b=store.get('kk-rekor-'+soloLevel,0),s=soloSaved();$
   const sl=s&&(s.level||'klasik');$('#lvInfo').textContent=s&&sl!==soloLevel?`Yarım kalan oyunun ${LV_NAME[sl]}. Seçtiğin tür yeni oyunda geçerli.`:LV_TXT[soloLevel];
   $('#bSolo').textContent=s?'Devam et':'Tek kişi oyna';$('#bSoloNew').hidden=!s}
 renderLevel();updateBest();
+
+/* ---------- günün oyunu ve sıralama (sunucu: skor/worker.js) ---------- */
+const SKOR=new URLSearchParams(location.search).get('skor')||'https://skor.harfver.workers.dev';
+const myPid=()=>{let p=store.get('kk-pid','');if(!/^[a-z0-9]{8,24}$/.test(p)){p=(rid()+rid()).replace(/[^a-z0-9]/g,'').slice(0,16);store.set('kk-pid',p)}return p};
+const trDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeric',month:'long',timeZone:'UTC'});
+const api=async(path,body)=>{const r=await fetch(SKOR+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Sunucu hatası');return j};
+let lastBoard=null;
+const champText=c=>c?`⭐ Dünün birincisi: ${c.name} · ${c.score} puan`:'';
+function dailySaved(){const s=store.get('kk-daily',null);if(s&&s.daily!==trDay()){store.set('kk-daily',null);return null}return s}
+function startDaily(){
+  const day=trDay(),d=store.get('kk-daily-done',null);if(d&&d.day===day)return showBoard();
+  if(!needName())return;setHomeErr('');
+  const s=dailySaved();
+  startSolo(s||{mode:'solo',level:'kolay',daily:day,offers:dailyOffers(day),moves:[],grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'place'});
+}
+async function submitDaily(){
+  const body=store.get('kk-daily-pend',null)||{day:G.daily,pid:myPid(),name:myName(),moves:G.moves};
+  store.set('kk-daily-pend',body);
+  store.set('kk-daily-done',{day:body.day,score:scoreGrid(G.grid).total});
+  try{const r=await api('/score',body);store.set('kk-daily-pend',null);
+    const me=r.me||{};store.set('kk-daily-done',{day:body.day,score:me.score??r.score,rank:me.rank,total:r.total});
+    if($('#end').classList.contains('on')&&G.daily===body.day)$('#soloBest').textContent=me.rank?`Bugün ${me.rank}. sıradasın (${r.total} kişi arasında).`:'Puanın sıralamaya eklendi.'}
+  catch(e){if($('#end').classList.contains('on'))$('#soloBest').textContent=/kapandı|geçersiz|eksik/.test(e.message)?e.message:'Puanın şimdi gönderilemedi, internet gelince kendiliğinden gönderilecek.';
+    if(/kapandı|geçersiz|eksik/.test(e.message))store.set('kk-daily-pend',null)}
+  updateDaily();
+}
+// ana ekran: günün oyunu kartı ve dünün birincisi
+async function updateDaily(){
+  const day=trDay(),d=store.get('kk-daily-done',null),done=d&&d.day===day,s=dailySaved();
+  $('#dailyDate').textContent=trDate(day);
+  $('#bDaily').hidden=done;$('#bDaily').textContent=s?'Devam et':'Oyna';
+  const info=n=>done?`Bugün oynadın: ${d.score} puan${d.rank?` · ${d.rank}. sıra`:''}${n?` (${n} kişi)`:''}.`:`Herkes aynı harflerle oynar, günde bir hak.${n?` Bugün ${n} kişi oynadı.`:''} Adın sıralamada görünür.`;
+  $('#dailyInfo').textContent=info(lastBoard&&lastBoard.day===day?lastBoard.total:0);
+  $('#bBoard').textContent=done?'Günün sıralaması':'Sıralama';$('#bBoard').style.flex=done?'1':'0 0 auto';
+  const pend=store.get('kk-daily-pend',null);
+  if(pend&&!updateDaily.busy){updateDaily.busy=true;try{const r=await api('/score',pend);store.set('kk-daily-pend',null);if(r.me&&pend.day===day)store.set('kk-daily-done',{day,score:r.me.score,rank:r.me.rank,total:r.total})}catch(e){if(/kapandı|geçersiz|eksik/.test(e.message))store.set('kk-daily-pend',null)}updateDaily.busy=false}
+  try{const b=await api('/board?pid='+myPid());lastBoard=b;
+    $('#champ').textContent=champText(b.champ);$('#champ').hidden=!b.champ;
+    const dd=store.get('kk-daily-done',null);if(dd&&dd.day===b.day&&b.me){dd.rank=b.me.rank;dd.total=b.total;store.set('kk-daily-done',dd)}
+    $('#dailyInfo').textContent=(()=>{const x=store.get('kk-daily-done',null);return x&&x.day===day?`Bugün oynadın: ${x.score} puan${x.rank?` · ${x.rank}. sıra`:''} (${b.total} kişi).`:info(b.total)})()}
+  catch(e){}
+}
+async function showBoard(){
+  show('board');const day=trDay();$('#boardSub').textContent=trDate(day)+' · yükleniyor…';
+  const d=store.get('kk-daily-done',null);$('#bBoardPlay').hidden=!!(d&&d.day===day);$('#bBoardPlay').textContent=dailySaved()?'Günün oyununa devam et':'Günün oyununu oyna';
+  try{const b=await api('/board?pid='+myPid());lastBoard=b;
+    $('#boardSub').textContent=`${trDate(b.day)} · ${b.total} kişi oynadı`;
+    $('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ;
+    const medal=['🥇','🥈','🥉'];
+    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span></li>`).join('');
+    $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):'Sen henüz oynamadın.';
+  }catch(e){$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
+}
+$('#bDaily').onclick=startDaily;$('#bBoard').onclick=showBoard;$('#bBoardPlay').onclick=startDaily;
+$('#bBoardBack').onclick=()=>{show('home');updateDaily()};
+updateDaily();
 // yanlışlıkla kapanan oyuna dönüş
 function updateRejoin(){const r=store.get('kk-room',null),ok=r&&r.code&&Date.now()-r.t<REJOIN_MS&&!net.role;$('#bRejoin').hidden=!ok;if(ok){$('#bRejoin').textContent=`Oyuna dön (${r.code})`;$('#joinCode').value=r.code}}
 $('#bRejoin').onclick=()=>{const r=store.get('kk-room',null);if(r&&needName()){setHomeErr('Oyuna bağlanılıyor…');$('#bRejoin').hidden=true;net.join(r.code)}};
