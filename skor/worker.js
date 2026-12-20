@@ -1,6 +1,6 @@
 // Harf Ver günlük sıralama sunucusu (Cloudflare Worker + Durable Object/SQLite)
 import WORDS from '../words.txt';
-import {dailyOffers,trDay} from './daily.js';
+import {dailyBag,trDay} from './daily.js';
 
 const ORIGINS=['https://harfver.github.io','http://localhost:8150','http://127.0.0.1:8150'];
 const DICT=new Set(WORDS.split('\n').map(w=>w.trim()).filter(Boolean));
@@ -63,11 +63,11 @@ export class Board{
       const n=(this.sql.exec(`SELECT n FROM ips WHERE day=? AND ip=?`,day,ip).toArray()[0]||{n:0}).n;
       if(n>=30)return Response.json({error:'Çok fazla deneme.'},{status:429});
       this.sql.exec(`INSERT INTO ips(day,ip,n) VALUES(?,?,1) ON CONFLICT(day,ip) DO UPDATE SET n=n+1`,day,ip);
-      // hamleleri kontrol et: her turda o günün 3 harfinden biri, boş bir kutuya
-      const offers=dailyOffers(day),mv=m.moves;
+      // hamleleri kontrol et: her turda o günün harfi, boş bir kutuya
+      const bag=dailyBag(day),mv=m.moves;
       if(!Array.isArray(mv)||mv.length!==CELLS)return Response.json({error:'eksik oyun'},{status:400});
       const g=Array(CELLS).fill('');
-      for(let r=0;r<CELLS;r++){const [i,L]=mv[r]||[];if(!Number.isInteger(i)||i<0||i>=CELLS||g[i]||!offers[r].includes(L))return Response.json({error:'geçersiz hamle'},{status:400});g[i]=L}
+      for(let r=0;r<CELLS;r++){const [i,L]=mv[r]||[];if(!Number.isInteger(i)||i<0||i>=CELLS||g[i]||L!==bag[r])return Response.json({error:'geçersiz hamle'},{status:400});g[i]=L}
       const s=scoreGrid(g);
       this.sql.exec(`INSERT OR IGNORE INTO scores(day,pid,name,score,words,ts) VALUES(?,?,?,?,?,?)`,day,pid,cleanName(m.name),s.total,s.words.join(','),now);
       // 40 günden eski kayıtları sil

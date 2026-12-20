@@ -190,7 +190,7 @@ a{color:var(--hi)}
   <p class="tagline">Verilen harfi 5×5 tablona yerleştir, satır ve sütunlarda kelime kur. En çok puanı toplayan kazanır.</p>
   <div class="card daily" id="dailyCard">
     <div class="dhead"><b>☀️ Günün oyunu</b><span id="dailyDate"></span></div>
-    <small class="muted" id="dailyInfo">Herkes aynı harflerle oynar, günde bir hak. Adın sıralamada görünür.</small>
+    <small class="muted" id="dailyInfo">Klasik: herkese aynı 25 harf aynı sırayla gelir, günde bir hak. Adın sıralamada görünür.</small>
     <div class="row"><button class="btn" id="bDaily">Oyna</button><button class="btn2" id="bBoard" style="flex:0 0 auto;width:auto;padding:0 16px">Sıralama</button></div>
   </div>
   <div class="card stack">
@@ -209,7 +209,7 @@ a{color:var(--hi)}
   <details class="card"><summary><b>Nasıl oynanır?</b></summary>
     <p style="margin-top:10px">Sırası gelen oyuncu bir harf seçer. Herkes o harfi kendi tablosunda boş bir kutuya koyar. 25 harfin hepsi yerleşince tablolar puanlanır.</p>
     <p>Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur. Puanlar: 2 harf <b>2</b>, 3 harf <b>3</b>, 4 harf <b>6</b>, 5 harf <b>10</b>. Her satır ve sütunda yalnızca <b>en uzun</b> kelime sayılır. Kelimeler Türk Dil Kurumu'nun Güncel Türkçe Sözlüğü'nden.</p>
-    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Seçmeli</b> oyunda her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. <b>Günün oyunu</b>nda herkes aynı harf seçenekleriyle oynar; günde bir hak vardır. Gün birincisinin adı ertesi gün ana ekranda yıldızıyla görünür. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
+    <p>Tek kişi oynarken harfleri bilgisayar verir. <b>Seçmeli</b> oyunda her turda 3 harften birini sen seçersin; <b>Klasik</b>te tek harf gelir. <b>Günün oyunu</b> Klasik usulündedir: o gün herkese aynı 25 harf aynı sırayla gelir; günde bir hak vardır. Gün birincisinin adı ertesi gün ana ekranda yıldızıyla görünür. Arkadaşlarınla oynamak için biri oda kurar, diğerleri oda koduyla katılır. İlk harfi kimin vereceği rastgele seçilir, sonra sıra oyuncu listesindeki sırayla döner. "Tekrar oyna" dendiğinde bir sonraki kişi başlar.</p>
     <p>Bağlantısı kopan oyuncu beklenmez: sırası gelince harfi oyun seçer, harfleri de tablosunda ilk boş kutuya konur. Geri dönmek için aynı kodla <b>Katıl</b>'a ya da ana ekrandaki <b>Oyuna dön</b>'e bas; kaldığın yerden devam edersin.</p>
   </details>
   <p class="muted" id="bestSolo" style="font-size:15px"></p>
@@ -312,13 +312,13 @@ function scoreGrid(g){
 /* ---------- harf üretimi (tek kişi) ---------- */
 const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
 const VOW=new Set('AEIİOÖUÜ'.split(''));
-function makeBag(){
+function makeBag(rnd=Math.random){
   // 25 harf: yaklaşık 10 ünlü, 15 ünsüz; sık harfler daha olası.
-  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=Math.random()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
+  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=rnd()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
   const v=Object.keys(FREQ).filter(k=>VOW.has(k)),c=Object.keys(FREQ).filter(k=>!VOW.has(k));
-  const nv=9+Math.floor(Math.random()*3),bag=[];
+  const nv=9+Math.floor(rnd()*3),bag=[];
   for(let i=0;i<CELLS;i++)bag.push(pickW(i<nv?v:c));
-  for(let i=bag.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+  for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
   return bag;
 }
 
@@ -327,10 +327,10 @@ const EASY={A:12,E:11,İ:8,I:4,O:4,U:4,Ü:3,Ö:2,K:6,L:6,R:7,N:6,T:5,M:5,S:5,D:4
 function makeOffer(rnd=Math.random){const pick=(pool,not)=>{pool=pool.filter(k=>!not.includes(k));const t=pool.reduce((a,k)=>a+EASY[k],0);let x=rnd()*t;for(const k of pool){x-=EASY[k];if(x<=0)return k}return pool[0]};
   const ks=Object.keys(EASY),o=[];o.push(pick(ks.filter(k=>VOW.has(k)),o));o.push(pick(ks.filter(k=>!VOW.has(k)),o));o.push(pick(ks,o));
   for(let i=o.length-1;i>0;i--){const j=rnd()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
-// Günün oyunu: aynı gün herkes aynı seçenekleri görür (skor/daily.js ile birebir aynı olmalı)
+// Günün oyunu (Klasik): aynı gün herkese aynı 25 harf aynı sırayla gelir (skor/daily.js ile birebir aynı olmalı)
 function fnv(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function dailyOffers(day){const r=mulberry32(fnv('harfver:'+day));return Array.from({length:25},()=>makeOffer(r))}
+function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)))}
 const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10); // Türkiye saati
 const LV_NAME={kolay:'Seçmeli',klasik:'Klasik'};
 const LV_TXT={kolay:'Seçmeli: her turda 3 harften birini sen seçersin.',klasik:'Klasik: her turda tek harf gelir.'};
@@ -385,7 +385,7 @@ function nextSolo(){
   G.round++;
   if(G.round>=CELLS){store.set(G.daily?'kk-daily':'kk-solo',null);renderOffer();return finish([{id:'me',name:myName(),grid:G.grid}])}
   G.placed=false;G.tmp=null;G.phase='place';
-  if(G.level==='kolay'){G.offer=G.daily?G.offers[G.round]:makeOffer();G.letter=''}else{G.offer=null;G.letter=G.bag[G.round]}
+  if(G.level==='kolay'){G.offer=makeOffer();G.letter=''}else{G.offer=null;G.letter=G.bag[G.round]}
   saveSolo();soloCall();renderOffer();renderGrid();
 }
 const saveSolo=()=>{if(G&&G.mode==='solo')store.set(G.daily?'kk-daily':'kk-solo',G)};
@@ -744,12 +744,12 @@ const trDate=d=>new Date(d+'T12:00:00Z').toLocaleDateString('tr-TR',{day:'numeri
 const api=async(path,body)=>{const r=await fetch(SKOR+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Sunucu hatası');return j};
 let lastBoard=null;
 const champText=c=>c?`⭐ Dünün birincisi: ${c.name} · ${c.score} puan`:'';
-function dailySaved(){const s=store.get('kk-daily',null);if(s&&s.daily!==trDay()){store.set('kk-daily',null);return null}return s}
+function dailySaved(){const s=store.get('kk-daily',null);if(s&&(s.daily!==trDay()||s.level!=='klasik')){store.set('kk-daily',null);return null}return s}
 function startDaily(){
   const day=trDay(),d=store.get('kk-daily-done',null);if(d&&d.day===day)return showBoard();
   if(!needName())return;setHomeErr('');
   const s=dailySaved();
-  startSolo(s||{mode:'solo',level:'kolay',daily:day,offers:dailyOffers(day),moves:[],grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'place'});
+  startSolo(s||{mode:'solo',level:'klasik',daily:day,bag:dailyBag(day),moves:[],grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'place'});
 }
 async function submitDaily(){
   const body=store.get('kk-daily-pend',null)||{day:G.daily,pid:myPid(),name:myName(),moves:G.moves};
@@ -767,7 +767,7 @@ async function updateDaily(){
   const day=trDay(),d=store.get('kk-daily-done',null),done=d&&d.day===day,s=dailySaved();
   $('#dailyDate').textContent=trDate(day);
   $('#bDaily').hidden=done;$('#bDaily').textContent=s?'Devam et':'Oyna';
-  const info=n=>done?`Bugün oynadın: ${d.score} puan${d.rank?` · ${d.rank}. sıra`:''}${n?` (${n} kişi)`:''}.`:`Herkes aynı harflerle oynar, günde bir hak.${n?` Bugün ${n} kişi oynadı.`:''} Adın sıralamada görünür.`;
+  const info=n=>done?`Bugün oynadın: ${d.score} puan${d.rank?` · ${d.rank}. sıra`:''}${n?` (${n} kişi)`:''}.`:`Klasik: herkese aynı 25 harf aynı sırayla gelir, günde bir hak.${n?` Bugün ${n} kişi oynadı.`:''} Adın sıralamada görünür.`;
   $('#dailyInfo').textContent=info(lastBoard&&lastBoard.day===day?lastBoard.total:0);
   $('#bBoard').textContent=done?'Günün sıralaması':'Sıralama';$('#bBoard').style.flex=done?'1':'0 0 auto';
   const pend=store.get('kk-daily-pend',null);

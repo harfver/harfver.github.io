@@ -1,4 +1,4 @@
-// Günün oyunu: herkes aynı gün aynı harf seçeneklerini görür.
+// Günün oyunu (Klasik): aynı gün herkese aynı 25 harf aynı sırayla gelir.
 // DİKKAT: index.html'deki aynı fonksiyonlarla birebir aynı kalmalı (test: skor/test-daily.js).
 export const EASY={A:12,E:11,İ:8,I:4,O:4,U:4,Ü:3,Ö:2,K:6,L:6,R:7,N:6,T:5,M:5,S:5,D:4,Y:4,B:3,Ş:3,Z:3,Ç:2,G:2,C:2,H:2,P:2,V:2};
 const VOW=new Set('AEIİOÖUÜ'.split(''));
@@ -7,6 +7,14 @@ export function makeOffer(rnd){const pick=(pool,not)=>{pool=pool.filter(k=>!not.
   for(let i=o.length-1;i>0;i--){const j=rnd()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}return o}
 export function fnv(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-export function dailyOffers(day){const r=mulberry32(fnv('harfver:'+day));return Array.from({length:25},()=>makeOffer(r))}
+export const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
+export function makeBag(rnd){
+  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=rnd()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
+  const v=Object.keys(FREQ).filter(k=>VOW.has(k)),c=Object.keys(FREQ).filter(k=>!VOW.has(k));
+  const nv=9+Math.floor(rnd()*3),bag=[];
+  for(let i=0;i<25;i++)bag.push(pickW(i<nv?v:c));
+  for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+  return bag}
+export function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)))}
 // Türkiye saatiyle gün (UTC+3, yaz saati yok)
 export const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10);
