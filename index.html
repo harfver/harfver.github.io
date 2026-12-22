@@ -145,7 +145,7 @@ details[open] summary::after{content:"－"}
 @keyframes nwPulse{50%{transform:translateY(-3px)}}
 .call .t small[hidden]{display:none}
 .call .t small.prev{color:#1a6b45;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.call .t small.prev.none{color:var(--muted);font-weight:500}
+
 .grid button:disabled{cursor:default}
 .kb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 6px}
 .kb button{min-height:44px;padding:0;background:var(--cream);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 3px 0 var(--creamSh)}
@@ -326,7 +326,7 @@ function scoreGrid(g){
 const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
 // Klasik (2. sürüm): sık harfler biraz daha sık, nadir harfler (Ğ, F, P, Ö…) biraz daha seyrek (FREQ'in 1,5. kuvveti, yuvarlanmış)
 const FREQ2={A:41.1,E:26.6,İ:25.2,N:20.5,R:17.3,L:14.3,I:11.5,K:10.2,D:10.2,M:7.1,Y:6,U:5.7,T:5.2,S:5.2,B:4.7,O:4,Ü:2.6,Ş:2.4,Z:1.8,G:1.5,Ç:1.3,H:1.2,Ğ:1.2,V:1,C:1,Ö:.7,P:.7,F:.4};
-const FREQ2_FROM='2026-12-24'; // günün oyununda yeni dağılım bu günden itibaren (sunucuyla aynı)
+const FREQ2_FROM='2026-12-23'; // günün oyununda yeni dağılım bu günden itibaren (sunucuyla aynı)
 const VOW=new Set('AEIİOÖUÜ'.split(''));
 function makeBag(rnd=Math.random,W=FREQ2){
   // 25 harf: yaklaşık 10 ünlü, 15 ünsüz; sık harfler daha olası.
@@ -377,10 +377,9 @@ function renderGrid(){
     if(canPlace&&G.tmp!=null&&G.letter){const g2=g.slice();g2[G.tmp]=G.letter;const s2=scoreGrid(g2);
       const nw=s2.items.filter(x=>x.cells.includes(G.tmp));pv={add:s2.total-s.total,words:nw.map(x=>x.w)};
       nw.forEach(x=>x.cells.forEach(i=>{cellBtns[i].classList.remove('w');cellBtns[i].classList.add('nw')}))}}
-  const pt=$('#prevTxt');pt.hidden=!pv;$('#callSub').hidden=!!pv;
-  if(pv){pt.classList.toggle('none',!pv.words.length);
-    pt.textContent=pv.words.length?`✓ ${pv.words.join(', ')} · +${pv.add} puan`:'Bu kutuda yeni kelime yok · +0 puan';
-    $('#bPlace').textContent=pv.add?`Yerleştir · +${pv.add} puan`:'Yerleştir'}
+  // yalnızca kelime oluşuyorsa üstte kelime ve puan yazar
+  const show=!!pv&&pv.words.length>0,pt=$('#prevTxt');pt.hidden=!show;$('#callSub').hidden=show;
+  if(show)pt.textContent=`✓ ${pv.words.join(', ')} · +${pv.add} puan`;
 }
 gridEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;if(G.grid[i])return;G.tmp=G.tmp===i?null:i;buzz(5);renderGrid()});
 $('#bPlace').onclick=()=>{if(G.tmp==null||G.placed||!G.letter)return;commitPlace(G.tmp)};
