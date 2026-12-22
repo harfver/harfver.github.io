@@ -8,13 +8,15 @@ export function makeOffer(rnd){const pick=(pool,not)=>{pool=pool.filter(k=>!not.
 export function fnv(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
 export function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 export const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
-export function makeBag(rnd){
-  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=rnd()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
-  const v=Object.keys(FREQ).filter(k=>VOW.has(k)),c=Object.keys(FREQ).filter(k=>!VOW.has(k));
+export const FREQ2={A:41.1,E:26.6,İ:25.2,N:20.5,R:17.3,L:14.3,I:11.5,K:10.2,D:10.2,M:7.1,Y:6,U:5.7,T:5.2,S:5.2,B:4.7,O:4,Ü:2.6,Ş:2.4,Z:1.8,G:1.5,Ç:1.3,H:1.2,Ğ:1.2,V:1,C:1,Ö:.7,P:.7,F:.4};
+export const FREQ2_FROM='2026-12-23';
+export function makeBag(rnd,W=FREQ2){
+  const pickW=pool=>{const t=pool.reduce((s,k)=>s+W[k],0);let x=rnd()*t;for(const k of pool){x-=W[k];if(x<=0)return k}return pool[0]};
+  const v=Object.keys(W).filter(k=>VOW.has(k)),c=Object.keys(W).filter(k=>!VOW.has(k));
   const nv=9+Math.floor(rnd()*3),bag=[];
   for(let i=0;i<25;i++)bag.push(pickW(i<nv?v:c));
   for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
   return bag}
-export function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)))}
+export function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)),day>=FREQ2_FROM?FREQ2:FREQ)}
 // Türkiye saatiyle gün (UTC+3, yaz saati yok)
 export const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10);

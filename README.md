@@ -10,11 +10,14 @@
 - **Günün oyunu:** Klasik usulündedir: o gün herkese aynı 25 harf aynı sırayla gelir, günde bir hak vardır. Puanlar günlük sıralamaya girer; gün birincisinin adı ertesi gün ana ekranda ⭐ ile görünür. Sunucu `skor/` klasöründe (Cloudflare Worker + Durable Object); puanı sunucu hamlelerden kendisi hesaplar.
 - Tek kişilik oyunda iki tür var: **Seçmeli** (her turda 3 harften birini seçersin, zor harfler gelmez) ve **Klasik** (tek harf gelir).
 - Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur.
+- Harfi bir kutuya koyunca, **Yerleştir**'e basmadan önce kabul edilecek kelime yeşil yanar ve kaç puan getireceği yazar.
+- Oda oyununda oyun bitince herkes kendi tablosunu görür. "Diğer oyuncular tablonu görsün mü?" sorusuna **Evet** diyenlerin tablosu herkese açılır; tablolar yeni oyun başlayana kadar görülebilir.
+- Klasik'te sık harfler biraz daha sık, nadir harfler (Ğ, F, P, Ö…) biraz daha seyrek gelir.
 
 ## Teknik
 - Tek dosyalık web uygulaması (`index.html`), derleme gerekmez. Telefona uygulama olarak kurulabilir.
 - Çevrim içi oyun PeerJS ile oyuncuları doğrudan birbirine bağlar; oda sahibinin telefonu oyunu yönetir.
-- Sözlük: `words.txt` (2–5 harfli kelimeler, Türk Dil Kurumu Güncel Türkçe Sözlüğü'nden türetilmiş KeNet listesi).
+- Sözlük: `words.txt` (2–5 harfli kelimeler, Türk Dil Kurumu Güncel Türkçe Sözlüğü'nden türetilmiş KeNet listesi). 2 harfliler yalnızca bilinen anlamlı kelimeler (ad, ev, su, üç…); ünlemler, nota adları ve soru ekleri sayılmaz.
 
 ## Lisanslar
 - Oyun kodu: MIT (`LICENSE`).

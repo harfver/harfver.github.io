@@ -139,6 +139,13 @@ details[open] summary::after{content:"－"}
 .grid.placing button:empty:not(:disabled):active{background:rgba(244,185,66,.25)}
 .grid button.tmp{background:var(--cream);color:var(--hiInk);box-shadow:inset 0 0 0 3px var(--hi),0 4px 0 var(--hiSh);transform:translateY(-2px)}
 .grid button.w{background:var(--hi);color:var(--hiInk);box-shadow:0 4px 0 var(--hiSh)}
+/* yerleştirmeden önce: bu harfle kabul edilecek kelime(ler) yeşil yanıp söner */
+.grid button.nw{background:#5fd08f;color:#08301f;box-shadow:0 4px 0 #2e8a57;animation:nwPulse 1.1s ease-in-out infinite}
+.grid button.tmp.nw{box-shadow:inset 0 0 0 3px #fffdf7,0 4px 0 #2e8a57}
+@keyframes nwPulse{50%{transform:translateY(-3px)}}
+.call .t small[hidden]{display:none}
+.call .t small.prev{color:#1a6b45;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .grid button:disabled{cursor:default}
 .kb{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 6px}
 .kb button{min-height:44px;padding:0;background:var(--cream);color:var(--ink);font-size:20px;font-weight:800;box-shadow:0 3px 0 var(--creamSh)}
@@ -153,6 +160,11 @@ details[open] summary::after{content:"－"}
 .rank li:first-child .p{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
 .rank .s{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 .rank li.me{color:var(--acc);font-weight:700}
+.rank.pick li{cursor:pointer;border-radius:12px;padding-left:6px;padding-right:8px;margin:0 -6px}
+.rank.pick li.sel{background:#fff3d6;box-shadow:inset 0 0 0 2px var(--hi)}
+.rank .eye{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
+.rank li.open .eye{color:var(--acc);font-weight:700}
+.rank.pick li:not(.open):not(.me){cursor:default}
 .mini{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:190px;margin:12px auto}
 .mini i{aspect-ratio:1;border-radius:6px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px}
 .mini i.w{background:var(--hi);border-color:var(--hiSh);color:var(--hiInk)}
@@ -245,7 +257,7 @@ a{color:var(--hi)}
 <section class="scr" id="game">
   <div class="top"><span id="roundTxt">Harf 1 / 25</span><b id="scoreLive"></b><span style="display:flex;gap:6px"><button class="btn2" id="bNew" hidden style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Yeni</button><button class="btn2" id="bQuit" style="width:auto;min-height:40px;padding:0 12px;font-size:15px">Çık</button></span></div>
   <div id="netBox" hidden><ul class="chips" id="gamePlayers" aria-label="Harf verme sırası"></ul></div>
-  <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Harf ver</button></div>
+  <div class="call"><div class="L empty" id="curL">?</div><div class="t"><span id="callTxt">Hazırlanıyor…</span><small id="callSub"></small><small id="prevTxt" class="prev" hidden></small><div class="bar" id="barW" hidden><i id="bar"></i></div></div><button class="btn" id="bSend" hidden disabled style="width:auto;flex:none;padding:0 14px">Harf ver</button></div>
   <div class="offer" id="offerBox" hidden role="group" aria-label="Bir harf seç"></div>
   <div class="grid" id="grid" aria-label="Harf tablon"></div>
   <div id="pickBox" hidden><div class="kb" id="kb"></div></div>
@@ -255,9 +267,10 @@ a{color:var(--hi)}
 <!-- sonuç -->
 <section class="scr" id="end">
   <h2 id="endTitle">Sonuçlar</h2>
-  <div class="card" id="rankBox"><ol class="rank" id="rank"></ol></div>
+  <div class="card" id="rankBox"><ol class="rank" id="rank"></ol><p class="muted" id="rankHint" hidden style="margin:8px 0 0;font-size:14px">Tablosunu açan oyuncuların adına dokunarak tablolarını görebilirsin.</p></div>
+  <div class="card" id="shareMine" hidden><b style="display:block;margin-bottom:8px">Diğer oyuncular tablonu görsün mü?</b><div class="seg" id="shareSeg" role="radiogroup" aria-label="Diğer oyuncular tablonu görsün mü?"><button role="radio" data-v="true">Evet, görsün</button><button role="radio" data-v="false">Hayır</button></div><p class="muted" id="shareState" style="margin:8px 0 0;font-size:14px"></p></div>
   <p class="muted" id="soloBest"></p>
-  <div class="card"><h2 style="font-size:18px;margin:0">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
+  <div class="card"><h2 style="font-size:18px;margin:0" id="boardTitle">Senin tablon</h2><div class="mini" id="myMini"></div><div class="words" id="myWords"></div></div>
   <div class="shareCard" id="shareCard"><img id="sharePrev" class="wiggle" alt="Paylaşılacak sonuç görseli"><div style="flex:1;min-width:0"><b id="shareHead">Skorunu göster!</b><small id="shareSub">Arkadaşlarına meydan oku: bu skoru geçebilirler mi?</small><button class="btn shine" id="bShareRes"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>Sonucu paylaş</button></div></div>
   <p class="muted" id="waitAgain" hidden style="text-align:center;margin:0">Oda sahibi "Tekrar oyna"ya basınca aynı odada yeni oyun başlar.</p>
   <div class="stack"><button class="btn" id="bAgain">Tekrar oyna</button><button class="btn2" id="bHome">Ana ekran</button></div>
@@ -303,19 +316,22 @@ function bestLine(chars){
   return{score:0,words:[]};
 }
 function scoreGrid(g){
-  let total=0;const words=[],cells=new Set();
-  for(let r=0;r<N;r++){const res=bestLine(g.slice(r*N,r*N+N));total+=res.score;res.words.forEach(x=>{words.push(x.w);for(let c=x.from;c<x.to;c++)cells.add(r*N+c)})}
-  for(let c=0;c<N;c++){const col=[0,1,2,3,4].map(r=>g[r*N+c]);const res=bestLine(col);total+=res.score;res.words.forEach(x=>{words.push(x.w);for(let r=x.from;r<x.to;r++)cells.add(r*N+c)})}
-  return{total,words,cells};
+  let total=0;const words=[],cells=new Set(),items=[];
+  for(let r=0;r<N;r++){const res=bestLine(g.slice(r*N,r*N+N));total+=res.score;res.words.forEach(x=>{words.push(x.w);const cs=[];for(let c=x.from;c<x.to;c++){cells.add(r*N+c);cs.push(r*N+c)}items.push({w:x.w,cells:cs})})}
+  for(let c=0;c<N;c++){const col=[0,1,2,3,4].map(r=>g[r*N+c]);const res=bestLine(col);total+=res.score;res.words.forEach(x=>{words.push(x.w);const cs=[];for(let r=x.from;r<x.to;r++){cells.add(r*N+c);cs.push(r*N+c)}items.push({w:x.w,cells:cs})})}
+  return{total,words,cells,items};
 }
 
 /* ---------- harf üretimi (tek kişi) ---------- */
 const FREQ={A:11.9,E:8.9,İ:8.6,N:7.5,R:6.7,L:5.9,I:5.1,K:4.7,D:4.7,M:3.7,Y:3.3,U:3.2,T:3,S:3,B:2.8,O:2.5,Ü:1.9,Ş:1.8,Z:1.5,G:1.3,Ç:1.2,H:1.1,Ğ:1.1,V:1,C:1,Ö:.8,P:.8,F:.5};
+// Klasik (2. sürüm): sık harfler biraz daha sık, nadir harfler (Ğ, F, P, Ö…) biraz daha seyrek (FREQ'in 1,5. kuvveti, yuvarlanmış)
+const FREQ2={A:41.1,E:26.6,İ:25.2,N:20.5,R:17.3,L:14.3,I:11.5,K:10.2,D:10.2,M:7.1,Y:6,U:5.7,T:5.2,S:5.2,B:4.7,O:4,Ü:2.6,Ş:2.4,Z:1.8,G:1.5,Ç:1.3,H:1.2,Ğ:1.2,V:1,C:1,Ö:.7,P:.7,F:.4};
+const FREQ2_FROM='2026-12-23'; // günün oyununda yeni dağılım bu günden itibaren (sunucuyla aynı)
 const VOW=new Set('AEIİOÖUÜ'.split(''));
-function makeBag(rnd=Math.random){
+function makeBag(rnd=Math.random,W=FREQ2){
   // 25 harf: yaklaşık 10 ünlü, 15 ünsüz; sık harfler daha olası.
-  const pickW=pool=>{const t=pool.reduce((s,k)=>s+FREQ[k],0);let x=rnd()*t;for(const k of pool){x-=FREQ[k];if(x<=0)return k}return pool[0]};
-  const v=Object.keys(FREQ).filter(k=>VOW.has(k)),c=Object.keys(FREQ).filter(k=>!VOW.has(k));
+  const pickW=pool=>{const t=pool.reduce((s,k)=>s+W[k],0);let x=rnd()*t;for(const k of pool){x-=W[k];if(x<=0)return k}return pool[0]};
+  const v=Object.keys(W).filter(k=>VOW.has(k)),c=Object.keys(W).filter(k=>!VOW.has(k));
   const nv=9+Math.floor(rnd()*3),bag=[];
   for(let i=0;i<CELLS;i++)bag.push(pickW(i<nv?v:c));
   for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
@@ -330,7 +346,7 @@ function makeOffer(rnd=Math.random){const pick=(pool,not)=>{pool=pool.filter(k=>
 // Günün oyunu (Klasik): aynı gün herkese aynı 25 harf aynı sırayla gelir (skor/daily.js ile birebir aynı olmalı)
 function fnv(s){let h=0x811c9dc5;for(const ch of s){h^=ch.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h}
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)))}
+function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)),day>=FREQ2_FROM?FREQ2:FREQ)}
 const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10); // Türkiye saati
 const LV_NAME={kolay:'Seçmeli',klasik:'Klasik'};
 const LV_TXT={kolay:'Seçmeli: her turda 3 harften birini sen seçersin.',klasik:'Klasik: her turda tek harf gelir.'};
@@ -355,7 +371,15 @@ function renderGrid(){
   $('#bPlace').disabled=!(canPlace&&G.tmp!=null&&G.letter);
   $('#bPlace').textContent=G.placed&&G.phase==='place'?'Diğerleri bekleniyor…':'Yerleştir';
   $('#roundTxt').textContent=`Harf ${Math.min(G.round+1,CELLS)} / ${CELLS}`;
-  if(DICT){const s=scoreGrid(g);$('#scoreLive').textContent=s.total+' puan';s.cells.forEach(i=>{if(G.tmp!==i)cellBtns[i].classList.add('w')})}
+  let pv=null;
+  if(DICT){const s=scoreGrid(g);$('#scoreLive').textContent=s.total+' puan';s.cells.forEach(i=>{if(G.tmp!==i)cellBtns[i].classList.add('w')})
+    // önizleme: harf seçilen kutuya konursa hangi kelimeler kabul edilir, kaç puan gelir
+    if(canPlace&&G.tmp!=null&&G.letter){const g2=g.slice();g2[G.tmp]=G.letter;const s2=scoreGrid(g2);
+      const nw=s2.items.filter(x=>x.cells.includes(G.tmp));pv={add:s2.total-s.total,words:nw.map(x=>x.w)};
+      nw.forEach(x=>x.cells.forEach(i=>{cellBtns[i].classList.remove('w');cellBtns[i].classList.add('nw')}))}}
+  // yalnızca kelime oluşuyorsa üstte kelime ve puan yazar
+  const show=!!pv&&pv.words.length>0,pt=$('#prevTxt');pt.hidden=!show;$('#callSub').hidden=show;
+  if(show)pt.textContent=`✓ ${pv.words.join(', ')} · +${pv.add} puan`;
 }
 gridEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;if(G.grid[i])return;G.tmp=G.tmp===i?null:i;buzz(5);renderGrid()});
 $('#bPlace').onclick=()=>{if(G.tmp==null||G.placed||!G.letter)return;commitPlace(G.tmp)};
@@ -393,24 +417,55 @@ const saveSolo=()=>{if(G&&G.mode==='solo')store.set(G.daily?'kk-daily':'kk-solo'
 /* ---------- sonuç ---------- */
 function finish(list){
   G.phase='end';startBar(0);
-  const res=list.map(p=>({...p,...scoreGrid(p.grid)})).sort((a,b)=>b.total-a.total);
+  const res=list.map(p=>p.grid?{...p,...scoreGrid(p.grid)}:{...p,grid:null,words:[],cells:new Set(),items:[]}).sort((a,b)=>b.total-a.total);
   let place=0,prev=null;res.forEach((p,i)=>{if(p.total!==prev){place=i+1;prev=p.total}p.place=place});
   const me=res.find(p=>p.id===myId())||res[0];lastRes={res,me};
-  $('#rank').innerHTML=res.map(p=>`<li class="${p.id===myId()?'me':''}"><span class="p">${p.place}.</span><span>${esc(p.name)}</span><span class="s">${p.total}</span></li>`).join('');
+  const multi=res.length>1;
+  $('#rank').classList.toggle('pick',multi);$('#rankHint').hidden=!multi;
+  $('#rank').innerHTML=res.map((p,i)=>`<li data-k="${i}" class="${p.id===myId()?'me':''}"${multi?' role="button" tabindex="0"':''}><span class="p">${p.place}.</span><span>${esc(p.name)}</span><span class="s">${p.total}</span></li>`).join('');
   const tie=res.filter(p=>p.place===me.place).length>1;
   $('#endTitle').textContent=res.length===1?`${me.total} puan`:me.place===1?(tie?'Berabere! 🤝':'Kazandın! 🎉'):`${me.place}. oldun`;
-  $('#myMini').innerHTML=me.grid.map((v,i)=>`<i class="${me.cells.has(i)?'w':''}">${v}</i>`).join('');
-  $('#myWords').innerHTML=me.words.length?me.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>';
+  myShare=null;showGrid(me);renderShare();markRank();
   $('#rankBox').hidden=G.mode==='solo';$('#soloBest').textContent='';
   if(G.daily){$('#soloBest').textContent='Sıralamaya gönderiliyor…';submitDaily()}
   else if(G.mode==='solo'){const bk='kk-rekor-'+(G.level||'klasik'),b=store.get(bk,0);if(me.total>b){store.set(bk,me.total);$('#soloBest').textContent=b?`Yeni rekor! Önceki rekorun ${b} puandı.`:''}else $('#soloBest').textContent=`Rekorun: ${b} puan.`}
-  $('#bAgain').hidden=G.mode==='guest';$('#bAgain').textContent=G.daily?'Günün sıralaması':'Tekrar oyna';$('#waitAgain').hidden=G.mode!=='guest';
+  $('#bAgain').hidden=G.mode==='guest';$('#bAgain').textContent=G.daily?'Günün sıralaması':'Tekrar oyna';$('#waitAgain').hidden=G.mode!=='guest';$('#waitAgain').textContent=WAIT_AGAIN;
   {const won=res.length>1&&me.place===1&&!tie;
    $('#shareHead').textContent=res.length===1?'Skorunu göster!':won?'Zaferini duyur! 🏆':'Rövanş iste!';
    $('#shareSub').textContent=res.length===1?'Arkadaşlarına meydan oku: bu skoru geçebilirler mi?':won?'Herkes kimin kazandığını görsün.':'Sonucu paylaş, bir dahakine sen kazan.';
    $('#sharePrev').removeAttribute('src');setTimeout(()=>{try{$('#sharePrev').src=drawResult().toDataURL('image/jpeg',.7)}catch(e){}},50)}
   show('end');buzz([30,60,30]);updateBest();
 }
+// sonuç ekranında bir oyuncunun tablosu (oda oyununda sıralamadan seçilir; yeni oyun başlayana kadar açık kalır)
+function ofName(n){const t=n.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü]/g,''),v=(t.match(/[aıoueiöü]/g)||['e']).pop();
+  const h={a:'ı',ı:'ı',o:'u',u:'u',e:'i',i:'i',ö:'ü',ü:'ü'}[v];return n+"'"+(/[aıoueiöü]$/.test(t)?'n':'')+h+'n'}
+function showGrid(p){const mine=p.id===myId()||lastRes.res.length===1;
+  $('#boardTitle').textContent=mine?'Senin tablon':`${ofName(p.name)} tablosu · ${p.total} puan`;
+  $('#myMini').innerHTML=p.grid.map((v,i)=>`<i class="${p.cells.has(i)?'w':''}">${v}</i>`).join('');
+  $('#myWords').innerHTML=p.words.length?p.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>';
+  document.querySelectorAll('#rank li').forEach(li=>li.classList.toggle('sel',lastRes.res.length>1&&lastRes.res[+li.dataset.k]===p))}
+// tablo paylaşma: herkes kendi tablosunu görür; "Diğer oyuncular tablonu görsün mü?" sorusuna evet diyenin tablosu herkese açılır
+let myShare=null; // null: henüz seçmedi, true/false
+function renderShare(){const on=!!lastRes&&lastRes.res.length>1&&G&&G.mode!=='solo';$('#shareMine').hidden=!on;if(!on)return;
+  document.querySelectorAll('#shareSeg button').forEach(b=>b.setAttribute('aria-checked',String(myShare!==null&&String(myShare)===b.dataset.v)));
+  $('#shareState').textContent=myShare===true?'Tablon diğer oyunculara açık.':myShare===false?'Tablon yalnızca sende görünüyor.':'Seçmezsen tablon gizli kalır.'}
+$('#shareSeg').onclick=e=>{const b=e.target.closest('button');if(!b||!lastRes)return;const v=b.dataset.v==='true';if(myShare===v)return;myShare=v;net.shareBoard(v);buzz(5);renderShare()};
+function markRank(){document.querySelectorAll('#rank li').forEach(li=>{const p=lastRes.res[+li.dataset.k];let t=li.querySelector('.eye');
+  const txt=!p||p.id===myId()?'':p.grid?'tablosu açık':'gizli';if(!t&&txt){t=document.createElement('span');t.className='eye';li.children[1].after(t)}if(t)t.textContent=txt;
+  li.classList.toggle('open',!!p&&!!p.grid&&p.id!==myId())})}
+function boardGot(p){if(!lastRes||!p||!Array.isArray(p.grid)||p.id===myId())return;const i=lastRes.res.findIndex(x=>x.id===p.id);if(i<0)return;
+  const g=p.grid.slice(0,CELLS),full={...lastRes.res[i],grid:g,...scoreGrid(g)};full.total=lastRes.res[i].total;lastRes.res[i]=full;markRank();
+  if($('#end').classList.contains('on'))toast(`${full.name} tablosunu açtı. Görmek için adına dokun.`,2600)}
+function boardGone(id){if(!lastRes)return;const i=lastRes.res.findIndex(x=>x.id===id);if(i<0||id===myId())return;
+  const wasShown=document.querySelector(`#rank li[data-k="${i}"].sel`);lastRes.res[i]={...lastRes.res[i],grid:null,words:[],cells:new Set(),items:[]};
+  if(wasShown)showGrid(lastRes.me);markRank()}
+function pickBoard(e){if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;const li=e.target.closest('#rank li');if(!li||!lastRes||lastRes.res.length<2)return;
+  if(e.type==='keydown')e.preventDefault();const p=lastRes.res[+li.dataset.k];buzz(5);
+  if(!p.grid)return toast(`${p.name} tablosunu diğer oyunculara açmadı.`,2600);
+  showGrid(p);
+  if(window.innerHeight<760)$('#myMini').scrollIntoView({behavior:'smooth',block:'center'})}
+$('#rank').addEventListener('click',pickBoard);$('#rank').addEventListener('keydown',pickBoard);
+const WAIT_AGAIN='Oda sahibi "Tekrar oyna"ya basınca aynı odada yeni oyun başlar.',WAIT_NEXT='Oda sahibi yeni oyunu hazırlıyor. Oyun başlayınca kendiliğinden açılır.';
 /* ---------- sonucu paylaş: görsel + bağlantı ---------- */
 const SITE='https://harfver.github.io/';
 let lastRes=null;
@@ -483,7 +538,7 @@ const net={
   // --- ortak ---
   // Bağlantıyı kapatır. Eski peer biraz sonra kapanır ki son mesaj ("bye"/"closed") gidebilsin.
   leave(){clearTimeout(this.jT);clearTimeout(this.rT);clearTimeout(this.aT);clearInterval(this.hb);const old=this.peer;this.peer=null;if(old)setTimeout(()=>{try{old.destroy()}catch(e){}},400);
-    this.conns={};this.role=null;this.players=[];this.H=null;this.lastOrder=null;this.pending=false;this.again=0;this.seen={};clearTimeout(this.hT);startBar(0);releaseWake()},
+    this.conns={};this.role=null;this.players=[];this.H=null;this.lastResults=null;this.shared=new Set();this.lastOrder=null;this.pending=false;this.again=0;this.seen={};clearTimeout(this.hT);startBar(0);releaseWake()},
   // Kullanıcı kendisi çıkınca: diğerlerine haber ver, geri dönme kaydını sil.
   quit(){if(this.role==='guest')this.sendHost({t:'bye'});if(this.role==='host')this.broadcast({t:'closed'});store.set('kk-room',null);this.leave();updateRejoin()},
   sendHost(m){const c=this.conns.host;if(c&&c.open)try{c.send(m)}catch(e){}},
@@ -522,11 +577,12 @@ const net={
     this.seen[c.pid]=Date.now();
     if(m.t==='pong'){c.hb=true;return}
     if(m.t==='bye'){delete this.conns[c.pid];this.drop(c.pid);return}
+    if(m.t==='share'){this.setShare(c.pid,!!m.ok);return}
     this.hostHandle(m,c.pid);
   },
   // Geri dönen oyuncuya oyunun o anki durumunu gönder.
   resumeFor(c,id){const H=this.H;
-    if(H.done){c.send({t:'results',list:H.results});return}
+    if(H.done){c.send({t:'results',list:this.maskFor(H.results,id)});(this.shared||[]).forEach(x=>{const p=this.fullOf(x);if(p&&x!==id)c.send({t:'board',p})});return}
     c.send({t:'resume',players:this.players,order:H.order,round:H.round,phase:H.phase,caller:H.caller,letter:H.letter,auto:H.auto,placed:H.placed.has(id),placedSet:[...H.placed],grid:H.g[id],ms:Math.max(1500,(H.dl||0)-Date.now()),code:this.code})},
   // Bağlantı habersiz koptu: bekleme odasında listeden çıkar, oyunda "bağlantı yok" diye işaretle.
   lost(c){const id=c.pid;if(!id||this.conns[id]!==c)return;delete this.conns[id];
@@ -553,8 +609,17 @@ const net={
   enterLobby(){G={mode:this.role,grid:[]};show('lobby');$('#roomCode').textContent=this.code;$('#bStart').hidden=this.role!=='host';$('#waitHost').hidden=this.role==='host';$('#lobbyHint').textContent=this.role==='host'?'Arkadaşların bu kodla katılsın.':'Oyunun başlamasını bekle.';this.pushLobby&&this.role==='host'&&this.pushLobby()},
   // Aynı odada yeni oyun: bağlantısı kopmuş olanlar listeden çıkar.
   backToLobby(){this.H=null;this.players=this.players.filter(p=>!p.off);this.enterLobby();this.broadcast({t:'tolobby',players:this.players,code:this.code})},
+  // Herkes yalnızca kendi tablosunu alır; diğerlerinin adı ve puanı gelir. Tabloyu görmek için sahibine sorulur.
+  maskFor(list,id){return list.map(p=>p.id===id?p:{id:p.id,name:p.name,total:scoreGrid(p.grid).total})},
+  sendResults(){const list=this.lastResults;for(const [id,c] of Object.entries(this.conns))if(c.open)try{c.send({t:'results',list:this.maskFor(list,id)})}catch(e){}
+    this.onMsg({t:'results',list:this.maskFor(list,myPeerId)})},
+  fullOf(id){return(this.lastResults||[]).find(p=>p.id===id)},
+  // oyuncu "Diğer oyuncular tablonu görsün mü?" sorusuna evet derse tablosu herkese gider; hayır derse geri alınır
+  setShare(id,ok){const p=this.fullOf(id);if(!p)return;if(!this.shared)this.shared=new Set();if(ok)this.shared.add(id);else this.shared.delete(id);
+    this.broadcast(ok?{t:'board',p}:{t:'unboard',id})},
+  shareBoard(ok){if(this.role==='host')this.setShare(myPeerId,ok);else this.sendHost({t:'share',ok:!!ok})},
   start(){
-    if(this.players.length<2)return;
+    if(this.players.length<2)return;this.lastResults=null;this.shared=new Set();
     // ilk oyunda kura; sonraki oyunlarda önceki başlayandan sonraki (hâlâ odada olan) kişi başlar
     const ids=this.players.map(p=>p.id),prev=(this.lastOrder||[]).slice(1).find(id=>ids.includes(id));
     const draw=!prev,s=draw?Math.floor(Math.random()*ids.length):ids.indexOf(prev);
@@ -598,7 +663,7 @@ const net={
   hostResults(){
     const H=this.H;if(!H||H.done)return;H.done=true;clearTimeout(this.hT);
     const list=H.order.map(id=>this.players.find(p=>p.id===id)).filter(Boolean).map(p=>({id:p.id,name:p.name,grid:H.grids[p.id]||H.g[p.id]}));
-    H.results=list;this.broadcast({t:'results',list});
+    H.results=list;this.lastResults=list;this.sendResults();
   },
   // --- katıl ---
   // again: bağlantı koptuktan sonra kendiliğinden yeniden deneme
@@ -636,7 +701,10 @@ const net={
     if(m.t==='refuse'){this.leave();store.set('kk-room',null);updateRejoin();show('home');setHomeErr(m.why);return}
     if(m.t==='closed'){if(this.role!=='guest')return;store.set('kk-room',null);const atEnd=$('#end').classList.contains('on');this.leave();updateRejoin();
       if(atEnd){$('#waitAgain').hidden=true;toast('Oda sahibi odadan çıktı.')}else{show('home');setHomeErr('Oda kapandı.')}return}
-    if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;if(this.role==='guest'&&(m.t==='tolobby'||!$('#lobby').classList.contains('on')))this.enterLobby();if($('#lobby').classList.contains('on'))renderLobby();return}
+    if(m.t==='lobby'||m.t==='tolobby'){this.players=m.players;
+      // misafir sonuç ekranındaysa tablolara bakmaya devam eder; yeni oyun başlayınca oyun ekranı kendiliğinden açılır
+      if(this.role==='guest'&&$('#end').classList.contains('on')&&G&&(G.phase==='end'||G.phase==='next')){G.phase='next';$('#waitAgain').textContent=WAIT_NEXT;return}
+      if(this.role==='guest'&&(m.t==='tolobby'||!$('#lobby').classList.contains('on')))this.enterLobby();if($('#lobby').classList.contains('on'))renderLobby();return}
     if(m.t==='players'){this.players=m.players;renderNetPlayers();return}
     if(m.t==='toast'){toast(m.text,3200);return}
     if(m.t==='start'||m.t==='resume'){this.players=m.players;G={mode:this.role,grid:m.grid?m.grid.slice():Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'call',placedSet:[],order:m.order||m.players.map(p=>p.id)};
@@ -649,6 +717,8 @@ const net={
         else if(m.phase==='end')this.onMsg({t:'end'});
         else setCall('','Oyuna geri döndün','Sıradaki harf birazdan gelecek.')}
       return}
+    if(m.t==='board'){boardGot(m.p);return}
+    if(m.t==='unboard'){boardGone(m.id);return}
     if(m.t==='results'){if(!G||G.mode==='solo'||!G.grid||G.grid.length!==CELLS){G={mode:this.role,grid:Array(CELLS).fill(''),phase:'end'}}finish(m.list);releaseWake();return}
     if(!G||G.mode==='solo')return;
     if(m.t==='turn'){fillMissed();G.round=m.round;G.phase='call';G.letter='';G.tmp=null;G.placed=false;G.caller=m.caller;G.placedSet=[];this.players=m.players||this.players;
@@ -717,7 +787,7 @@ $('#bStart').onclick=()=>net.start();
 $('#bLeave').onclick=()=>{net.quit();show('home')};
 $('#bShare').onclick=async()=>{const t=`Harf Ver oynayalım! Oda kodu: ${net.code}\n${location.origin+location.pathname}`;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);toast('Kopyalandı')}}catch(e){}};
 // uygulamaya uygun onay penceresi (tarayıcının confirm'i yerine)
-function ask(title,text,ok){return new Promise(res=>{const d=$('#dlg'),prev=document.activeElement;$('#dlgT').textContent=title;$('#dlgP').textContent=text;$('#dlgOk').textContent=ok||'Tamam';d.hidden=false;$('#dlgNo').focus();
+function ask(title,text,ok,no){return new Promise(res=>{const d=$('#dlg'),prev=document.activeElement;$('#dlgT').textContent=title;$('#dlgP').textContent=text;$('#dlgOk').textContent=ok||'Tamam';$('#dlgNo').textContent=no||'Vazgeç';d.hidden=false;$('#dlgNo').focus();
   const done=v=>{d.hidden=true;removeEventListener('keydown',key);$('#dlgOk').onclick=$('#dlgNo').onclick=d.onclick=null;prev&&prev.focus&&prev.focus();res(v)};
   const key=e=>{if(e.key==='Escape')done(false)};addEventListener('keydown',key);
   $('#dlgOk').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.onclick=e=>{if(e.target===d)done(false)}})}
