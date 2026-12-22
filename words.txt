@@ -1,4 +1,3 @@
-ab
 aba
 abacı
 abad
@@ -111,7 +110,6 @@ agora
 agraf
 agu
 aguş
-ah
 aha
 ahali
 ahar
@@ -666,7 +664,6 @@ aşılı
 aşım
 aşırı
 aşıt
-ba
 bab
 baba
 babam
@@ -1601,7 +1598,6 @@ dişi
 dişil
 dişli
 dişçi
-do
 dobra
 dogma
 dok
@@ -1818,7 +1814,6 @@ eglog
 ego
 egzos
 egzoz
-eh
 ehem
 ehil
 ehli
@@ -1885,7 +1880,6 @@ elzem
 elçek
 elçi
 elçim
-em
 eman
 emare
 emay
@@ -1987,7 +1981,6 @@ erte
 ervah
 erzak
 erzel
-es
 esame
 esami
 esans
@@ -2084,7 +2077,6 @@ evsin
 evsiz
 evvel
 evç
-ey
 eyer
 eylem
 eylül
@@ -2141,7 +2133,6 @@ eşraf
 eşref
 eşsiz
 eşya
-fa
 faal
 fabl
 facia
@@ -2696,7 +2687,6 @@ gır
 gırla
 gırt
 gıyap
-ha
 hab
 habbe
 haber
@@ -2886,7 +2876,6 @@ haşir
 haşiv
 haşiş
 haşıl
-he
 heba
 hece
 hecin
@@ -2980,7 +2969,6 @@ hoşaf
 hoşt
 hoşur
 hoşça
-hu
 hudut
 hukuk
 hulul
@@ -3183,7 +3171,6 @@ ilmi
 ilmik
 ilzam
 ilçe
-im
 ima
 imaj
 imal
@@ -3376,7 +3363,6 @@ içsiz
 içten
 içyüz
 içzar
-iğ
 iğci
 iğde
 iğdiş
@@ -4221,7 +4207,6 @@ kış
 kışla
 kışın
 kışır
-la
 laden
 lades
 ladin
@@ -4554,7 +4539,6 @@ maş
 maşa
 maşer
 maşuk
-me
 meal
 mebde
 mebiz
@@ -4667,7 +4651,6 @@ meşin
 meşk
 meşru
 meşum
-mi
 miat
 mide
 midi
@@ -4754,7 +4737,6 @@ motor
 motto
 mouse
 mozak
-mu
 muaf
 muare
 mucip
@@ -4812,7 +4794,6 @@ muştu
 möble
 mönü
 mösyö
-mü
 mübah
 müdür
 müfit
@@ -4838,7 +4819,6 @@ müze
 müzik
 müziç
 müşir
-mı
 mıcır
 mıgri
 mıgır
@@ -5026,7 +5006,6 @@ nutuk
 nöbet
 nöron
 nötr
-nü
 nüans
 nüfus
 nüfuz
@@ -5046,7 +5025,6 @@ obua
 obur
 obüs
 ocak
-od
 oda
 odacı
 odak
@@ -5054,13 +5032,11 @@ odalı
 odeon
 odsuz
 odun
-of
 ofans
 ofis
 oflaz
 ofris
 ofset
-oh
 oha
 oil
 oje
@@ -5099,7 +5075,6 @@ olur
 oluru
 oluş
 olçum
-om
 oma
 ombra
 omca
@@ -5169,7 +5144,6 @@ ortoz
 orun
 oruç
 orya
-os
 ot
 otacı
 otama
@@ -5526,7 +5500,6 @@ rayiç
 razı
 raşe
 raşi
-re
 reaya
 rebap
 recep
@@ -5966,7 +5939,6 @@ seçim
 seçiş
 seçki
 seçme
-si
 sibak
 sibop
 sicil
@@ -6298,7 +6270,6 @@ sığa
 sığla
 sığın
 sığır
-ta
 taam
 taat
 tab
@@ -6452,7 +6423,6 @@ taşçı
 taşıl
 taşım
 taşıt
-te
 teali
 teati
 teba
@@ -6563,7 +6533,6 @@ teşne
 teşri
 teşt
 teşyi
-ti
 tifo
 tifüs
 tik
@@ -6667,7 +6636,6 @@ tromp
 trup
 tröst
 trük
-tu
 tuba
 tufan
 tugay
@@ -6796,7 +6764,6 @@ ucube
 ucuz
 ud
 udi
-uf
 ufak
 ufki
 ufuk
@@ -6839,7 +6806,6 @@ urba
 urgan
 uruk
 urup
-us
 usanç
 usare
 uskur
@@ -6848,7 +6814,6 @@ ussal
 usta
 usul
 usçu
-ut
 utanç
 utku
 utlu
@@ -6870,7 +6835,6 @@ uysal
 uyum
 uyur
 uyuz
-uz
 uzak
 uzam
 uzama
@@ -7248,7 +7212,6 @@ yivli
 yiyim
 yiyiş
 yiğit
-yo
 yobaz
 yoga
 yogi
@@ -7738,7 +7701,6 @@ zıt
 ödül
 ödün
 ödünç
-öf
 öfke
 öge
 öhö
@@ -7939,7 +7901,6 @@ zıt
 üğrüm
 üşmek
 üşüme
-ıh
 ıhmak
 ılgar
 ılgım
@@ -7948,7 +7909,6 @@ zıt
 ılıca
 ılık
 ılım
-ır
 ıra
 ırak
 ırgat
@@ -7985,7 +7945,6 @@ zıt
 ışıl
 ışıma
 ışın
-şa
 şaban
 şad
 şafak
