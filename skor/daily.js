@@ -17,6 +17,15 @@ export function makeBag(rnd,W=FREQ2){
   for(let i=0;i<25;i++)bag.push(pickW(i<nv?v:c));
   for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
   return bag}
-export function dailyBag(day){return makeBag(mulberry32(fnv('harfver-klasik:'+day)),day>=FREQ2_FROM?FREQ2:FREQ)}
+export const CAP3={A:4,E:3,İ:3,I:2,U:2,O:2,Ü:1,Ö:1,N:3,R:3,L:3,K:3,D:3,M:2,Y:2,T:2,S:2,B:2};
+export const FREQ3_FROM='2026-12-26';
+export function makeBag3(rnd){
+  const n={},bag=[];
+  const pickW=pool=>{pool=pool.filter(k=>(n[k]||0)<(CAP3[k]||1));const t=pool.reduce((s,k)=>s+FREQ2[k],0);let x=rnd()*t;for(const k of pool){x-=FREQ2[k];if(x<=0)return k}return pool[pool.length-1]};
+  const v=Object.keys(FREQ2).filter(k=>VOW.has(k)),c=Object.keys(FREQ2).filter(k=>!VOW.has(k));
+  for(let i=0;i<25;i++){const k=pickW(i<12?v:c);n[k]=(n[k]||0)+1;bag.push(k)}
+  for(let i=bag.length-1;i>0;i--){const j=rnd()*(i+1)|0;[bag[i],bag[j]]=[bag[j],bag[i]]}
+  return bag}
+export function dailyBag(day){const r=mulberry32(fnv('harfver-klasik:'+day));return day>=FREQ3_FROM?makeBag3(r):makeBag(r,day>=FREQ2_FROM?FREQ2:FREQ)}
 // Türkiye saatiyle gün (UTC+3, yaz saati yok)
 export const trDay=(back=0,now=Date.now())=>new Date(now+3*3600e3-back*864e5).toISOString().slice(0,10);
