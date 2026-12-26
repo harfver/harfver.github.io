@@ -13,7 +13,7 @@
 - Harfi bir kutuya koyunca, **Yerleştir**'e basmadan önce kabul edilecek kelime yeşil yanar ve kaç puan getireceği yazar.
 - Oda oyununda oyun bitince herkes kendi tablosunu görür. "Diğer oyuncular tablonu görsün mü?" sorusuna **Evet** diyenlerin tablosu herkese açılır; tablolar yeni oyun başlayana kadar görülebilir.
 - Klasik'te sık harfler biraz daha sık, nadir harfler (Ğ, F, P, Ö…) biraz daha seyrek gelir.
-- Günün oyununda 25 harfin 12'si sesli, 13'ü sessizdir. Bir harf en çok birkaç kez gelir (A en çok 4, E ve İ 3, sık ünsüzler 3, diğerleri 1–2 kez).
+- Günün oyununda ve tek kişilik Klasik'te 25 harfin 12'si sesli, 13'ü sessizdir. Bir harf en çok birkaç kez gelir (A en çok 4, E ve İ 3, sık ünsüzler 3, diğerleri 1–2 kez).
 
 ## Teknik
 - Tek dosyalık web uygulaması (`index.html`), derleme gerekmez. Telefona uygulama olarak kurulabilir.

@@ -411,7 +411,7 @@ let onDeadline=()=>{};
 
 /* ---------- tek kişi ---------- */
 function startSolo(resume){
-  G=resume||{mode:'solo',level:soloLevel,grid:Array(CELLS).fill(''),round:-1,bag:makeBag(),letter:'',tmp:null,placed:true,phase:'place'};
+  G=resume||{mode:'solo',level:soloLevel,grid:Array(CELLS).fill(''),round:-1,bag:makeBag3(Math.random),letter:'',tmp:null,placed:true,phase:'place'};
   if(!G.level)G.level='klasik';
   G.mode='solo';$('#bNew').hidden=!!G.daily;$('#netBox').hidden=true;$('#pickBox').hidden=true;$('#bSend').hidden=true;$('#bPlace').hidden=false;startBar(0);show('game');
   dictReady.then(()=>{if(resume&&!G.placed){soloCall();renderOffer();renderGrid()}else nextSolo()});
