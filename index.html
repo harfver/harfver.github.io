@@ -160,6 +160,7 @@ details[open] summary::after{content:"－"}
 .rank li:first-child .p{background:var(--hi);color:var(--hiInk);box-shadow:0 3px 0 var(--hiSh)}
 .rank .s{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
 .rank li.me{color:var(--acc);font-weight:700}
+.rank .tm{color:var(--muted);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .rank.pick li{cursor:pointer;border-radius:12px;padding-left:6px;padding-right:8px;margin:0 -6px}
 .rank.pick li.sel{background:#fff3d6;box-shadow:inset 0 0 0 2px var(--hi)}
 .rank .eye{font-size:13px;color:var(--muted);font-weight:500;margin-left:6px}
@@ -424,6 +425,12 @@ function nextSolo(){
   saveSolo();soloCall();renderOffer();renderGrid();
 }
 const saveSolo=()=>{if(G&&G.mode==='solo')store.set(G.daily?'kk-daily':'kk-solo',G)};
+// günün oyununda oynama süresi (eşit puanda hızlı olan öne geçer): yalnızca oyun ekranı açıkken sayılır
+setInterval(()=>{if(!G||!G.daily||G.phase==='end'||document.hidden||!$('#game').classList.contains('on')){if(G)G.tk=null;return}
+  const now=Date.now();if(G.tk)G.ms=(G.ms||0)+Math.min(now-G.tk,5000);G.tk=now},1000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.daily&&G.phase!=='end'){G.tk=null;saveSolo()}});
+// süre yalnızca listede aynı puanı alan başka oyuncu varsa gösterilir
+const fmtMs=ms=>{if(!(ms>0))return'';const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- sonuç ---------- */
 function finish(list){
@@ -834,7 +841,7 @@ function startDaily(){
   startSolo(s||{mode:'solo',level:'klasik',daily:day,bag:dailyBag(day),moves:[],grid:Array(CELLS).fill(''),round:-1,letter:'',tmp:null,placed:true,phase:'place'});
 }
 async function submitDaily(){
-  const body=store.get('kk-daily-pend',null)||{day:G.daily,pid:myPid(),name:myName(),moves:G.moves};
+  const body=store.get('kk-daily-pend',null)||{day:G.daily,pid:myPid(),name:myName(),moves:G.moves,ms:Math.round(G.ms||0)};
   store.set('kk-daily-pend',body);
   store.set('kk-daily-done',{day:body.day,score:scoreGrid(G.grid).total});
   try{const r=await api('/score',body);store.set('kk-daily-pend',null);
@@ -849,7 +856,7 @@ async function updateDaily(){
   const day=trDay(),d=store.get('kk-daily-done',null),done=d&&d.day===day,s=dailySaved();
   $('#dailyDate').textContent=trDate(day);
   $('#bDaily').hidden=done;$('#bDaily').textContent=s?'Devam et':'Oyna';
-  const info=n=>done?`Bugün oynadın: ${d.score} puan${d.rank?` · ${d.rank}. sıra`:''}${n?` (${n} kişi)`:''}.`:`Klasik: herkese aynı 25 harf aynı sırayla gelir, günde bir hak.${n?` Bugün ${n} kişi oynadı.`:''} Adın sıralamada görünür.`;
+  const info=n=>done?`Bugün oynadın: ${d.score} puan${d.rank?` · ${d.rank}. sıra`:''}${n?` (${n} kişi)`:''}.`:`Klasik: herkese aynı 25 harf aynı sırayla gelir, günde bir hak. Puan eşitse hızlı bitiren öne geçer.${n?` Bugün ${n} kişi oynadı.`:''} Adın sıralamada görünür.`;
   $('#dailyInfo').textContent=info(lastBoard&&lastBoard.day===day?lastBoard.total:0);
   $('#bBoard').textContent=done?'Günün sıralaması':'Sıralama';$('#bBoard').style.flex=done?'1':'0 0 auto';
   const pend=store.get('kk-daily-pend',null);
@@ -867,7 +874,7 @@ async function showBoard(){
     $('#boardSub').textContent=`${trDate(b.day)} · ${b.total} kişi oynadı`;
     $('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ;
     const medal=['🥇','🥈','🥉'];
-    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span></li>`).join('');
+    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span>${p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score)?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`).join('');
     $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):'Sen henüz oynamadın.';
   }catch(e){$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
 }
