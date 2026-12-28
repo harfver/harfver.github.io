@@ -429,6 +429,7 @@ const saveSolo=()=>{if(G&&G.mode==='solo')store.set(G.daily?'kk-daily':'kk-solo'
 setInterval(()=>{if(!G||!G.daily||G.phase==='end'||document.hidden||!$('#game').classList.contains('on')){if(G)G.tk=null;return}
   const now=Date.now();if(G.tk)G.ms=(G.ms||0)+Math.min(now-G.tk,5000);G.tk=now},1000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.daily&&G.phase!=='end'){G.tk=null;saveSolo()}});
+// süre yalnızca listede aynı puanı alan başka oyuncu varsa gösterilir
 const fmtMs=ms=>{if(!(ms>0))return'';const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- sonuç ---------- */
@@ -873,7 +874,7 @@ async function showBoard(){
     $('#boardSub').textContent=`${trDate(b.day)} · ${b.total} kişi oynadı`;
     $('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ;
     const medal=['🥇','🥈','🥉'];
-    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span>${p.ms?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`).join('');
+    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span>${p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score)?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`).join('');
     $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):'Sen henüz oynamadın.';
   }catch(e){$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
 }
