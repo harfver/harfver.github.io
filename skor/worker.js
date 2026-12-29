@@ -24,7 +24,7 @@ export default{
   async fetch(req,env){
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors(req)});
     const u=new URL(req.url);
-    if(!['/board','/score'].includes(u.pathname))return json(req,{error:'yok'},404);
+    if(!['/board','/score','/share'].includes(u.pathname))return json(req,{error:'yok'},404);
     const stub=env.BOARD.get(env.BOARD.idFromName('main'));
     const r=await stub.fetch(req);
     return new Response(r.body,{status:r.status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...cors(req)}});
@@ -37,25 +37,34 @@ export class Board{
     this.sql.exec(`CREATE TABLE IF NOT EXISTS scores(day TEXT,pid TEXT,name TEXT,score INT,words TEXT,ts INT,PRIMARY KEY(day,pid))`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS byday ON scores(day,score DESC,ts)`);
     // oynama süresi (ms): eşit puanda kısa süre öne geçer; eski kayıtlarda yok (NULL) → eşitlerin sonuna
-    if(!this.sql.exec(`PRAGMA table_info(scores)`).toArray().some(c=>c.name==='ms'))this.sql.exec(`ALTER TABLE scores ADD COLUMN ms INT`);
+    const cols=this.sql.exec(`PRAGMA table_info(scores)`).toArray().map(c=>c.name);
+    if(!cols.includes('ms'))this.sql.exec(`ALTER TABLE scores ADD COLUMN ms INT`);
+    // tablo (25 harf) ve paylaşma: oyuncu isterse tablosunu diğerleri görür
+    if(!cols.includes('grid'))this.sql.exec(`ALTER TABLE scores ADD COLUMN grid TEXT`);
+    if(!cols.includes('pub'))this.sql.exec(`ALTER TABLE scores ADD COLUMN pub INT DEFAULT 0`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS ips(day TEXT,ip TEXT,n INT,PRIMARY KEY(day,ip))`)}
-  board(day,pid){
-    const top=this.sql.exec(`SELECT name,score,ms FROM scores WHERE day=? ORDER BY score DESC,ms IS NULL,ms,ts LIMIT 10`,day).toArray();
+  // see: bu günün paylaşılan tablolarını görebilir mi (bugün için yalnızca kendisi oynadıysa; harfleri önceden görmesin)
+  board(day,pid,see){
+    const top=this.sql.exec(`SELECT name,score,ms,pub,grid FROM scores WHERE day=? ORDER BY score DESC,ms IS NULL,ms,ts LIMIT 10`,day).toArray()
+      .map(r=>({name:r.name,score:r.score,ms:r.ms,pub:!!(r.pub&&r.grid),grid:see&&r.pub&&r.grid?r.grid:undefined}));
     const total=this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=?`,day).one().n;
     let me=null;
-    if(pid){const m=this.sql.exec(`SELECT name,score,ts,ms FROM scores WHERE day=? AND pid=?`,day,pid).toArray()[0];
+    if(pid){const m=this.sql.exec(`SELECT name,score,ts,ms,grid,pub FROM scores WHERE day=? AND pid=?`,day,pid).toArray()[0];
       if(m){const better=m.ms==null
           ?this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND (score>? OR (score=? AND (ms IS NOT NULL OR ts<?)))`,day,m.score,m.score,m.ts).one().n
           :this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND (score>? OR (score=? AND ms IS NOT NULL AND (ms<? OR (ms=? AND ts<?))))`,day,m.score,m.score,m.ms,m.ms,m.ts).one().n;
-        me={name:m.name,score:m.score,ms:m.ms,rank:better+1}}}
+        me={name:m.name,score:m.score,ms:m.ms,rank:better+1,grid:m.grid||null,pub:!!m.pub}}}
     return{day,top,total,me}}
   async fetch(req){
     const u=new URL(req.url),now=Date.now()+this.shift,today=trDay(0,now),yday=trDay(1,now);
     if(u.pathname==='/board'){
       const pid=(u.searchParams.get('pid')||'').slice(0,24);
-      const b=this.board(today,pid);
+      // dünün sıralaması ve tabloları da açılabilir
+      if(u.searchParams.get('day')===yday){const b=this.board(yday,pid,true);return Response.json({...b,yesterday:true})}
+      const played=!!pid&&this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND pid=?`,today,pid).one().n>0;
+      const b=this.board(today,pid,played);
       const c=this.sql.exec(`SELECT name,score,ms FROM scores WHERE day=? ORDER BY score DESC,ms IS NULL,ms,ts LIMIT 1`,yday).toArray()[0];
-      const y=pid?this.board(yday,pid).me:null;
+      const y=pid?this.board(yday,pid,false).me:null;
       return Response.json({...b,champ:c?{day:yday,name:c.name,score:c.score,ms:c.ms}:null,yesterdayMe:y})}
     if(u.pathname==='/score'&&req.method==='POST'){
       let m;try{m=await req.json()}catch(e){return Response.json({error:'bozuk istek'},{status:400})}
@@ -76,10 +85,21 @@ export class Board{
       const s=scoreGrid(g);
       // süre: 10 sn – 24 saat arası tam sayı, değilse kaydedilmez
       const ms=Number.isInteger(m.ms)&&m.ms>=10e3&&m.ms<=864e5?m.ms:null;
-      this.sql.exec(`INSERT OR IGNORE INTO scores(day,pid,name,score,words,ts,ms) VALUES(?,?,?,?,?,?,?)`,day,pid,cleanName(m.name),s.total,s.words.join(','),now,ms);
+      this.sql.exec(`INSERT OR IGNORE INTO scores(day,pid,name,score,words,ts,ms,grid,pub) VALUES(?,?,?,?,?,?,?,?,0)`,day,pid,cleanName(m.name),s.total,s.words.join(','),now,ms,g.join(''));
       // 40 günden eski kayıtları sil
       if(Math.random()<.02){const old=trDay(40,now);this.sql.exec(`DELETE FROM scores WHERE day<?`,old);this.sql.exec(`DELETE FROM ips WHERE day<?`,old)}
-      const b=this.board(day,pid);
+      const b=this.board(day,pid,true);
       return Response.json({...b,score:s.total})}
+    // tablomu göster / gizle (bugün ya da dün)
+    if(u.pathname==='/share'&&req.method==='POST'){
+      let m;try{m=await req.json()}catch(e){return Response.json({error:'bozuk istek'},{status:400})}
+      const day=String(m.day||''),pid=String(m.pid||'').slice(0,24);
+      if(day!==today&&day!==yday)return Response.json({error:'Bu günün oyunu kapandı.'},{status:400});
+      if(!/^[a-z0-9]{4,24}$/.test(pid))return Response.json({error:'bozuk kimlik'},{status:400});
+      const r=this.sql.exec(`SELECT grid FROM scores WHERE day=? AND pid=?`,day,pid).toArray()[0];
+      if(!r)return Response.json({error:'Bu gün oynamadın.'},{status:400});
+      if(!r.grid)return Response.json({error:'Bu tablo paylaşılamıyor.'},{status:400});
+      this.sql.exec(`UPDATE scores SET pub=? WHERE day=? AND pid=?`,m.ok?1:0,day,pid);
+      return Response.json({ok:true,pub:!!m.ok})}
     return Response.json({error:'yok'},{status:404})}
 }
