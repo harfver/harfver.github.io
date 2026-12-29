@@ -235,10 +235,13 @@ a{color:var(--hi)}
 
 <!-- günün sıralaması -->
 <section class="scr" id="board">
-  <h2>Günün sıralaması</h2>
-  <p class="muted" id="boardSub" style="margin-top:-6px"></p>
+  <h2 id="boardH">Günün sıralaması</h2>
+  <div class="seg" id="dayTabs" role="radiogroup" aria-label="Hangi gün" style="margin:0 0 10px"><button role="radio" data-d="0">Bugün</button><button role="radio" data-d="1">Dün</button></div>
+  <p class="muted" id="boardSub" style="margin-top:-2px"></p>
   <p class="champ" id="boardChamp" hidden></p>
-  <div class="card"><ol class="rank" id="boardList"></ol><p class="muted" id="boardMe" style="margin:10px 0 0;text-align:center"></p></div>
+  <div class="card"><ol class="rank pick" id="boardList"></ol><p class="muted" id="boardMe" style="margin:10px 0 0;text-align:center"></p><p class="muted" id="boardHint" hidden style="margin:8px 0 0;font-size:14px"></p></div>
+  <div class="card" id="dBoardCard" hidden><h2 style="font-size:18px;margin:0" id="dBoardTitle">Senin tablon</h2><div class="mini" id="dMini"></div><div class="words" id="dWords"></div></div>
+  <div class="card" id="dShare" hidden><b style="display:block;margin-bottom:8px">Diğer oyuncular tablonu görsün mü?</b><div class="seg" id="dShareSeg" role="radiogroup" aria-label="Diğer oyuncular tablonu görsün mü?"><button role="radio" data-v="true">Evet, görsün</button><button role="radio" data-v="false">Hayır</button></div><small class="muted" id="dShareState" style="display:block;margin-top:8px;font-size:14px"></small></div>
   <div class="stack"><button class="btn" id="bBoardPlay" hidden>Günün oyununu oyna</button><button class="btn2" id="bBoardBack">Ana ekran</button></div>
 </section>
 
@@ -476,10 +479,10 @@ function showGrid(p){const mine=p.id===myId()||lastRes.res.length===1;
   document.querySelectorAll('#rank li').forEach(li=>li.classList.toggle('sel',lastRes.res.length>1&&lastRes.res[+li.dataset.k]===p))}
 // tablo paylaşma: herkes kendi tablosunu görür; "Diğer oyuncular tablonu görsün mü?" sorusuna evet diyenin tablosu herkese açılır
 let myShare=null; // null: henüz seçmedi, true/false
-function renderShare(){const on=!!lastRes&&lastRes.res.length>1&&G&&G.mode!=='solo';$('#shareMine').hidden=!on;if(!on)return;
+function renderShare(){const on=!!lastRes&&G&&(lastRes.res.length>1&&G.mode!=='solo'||!!G.daily);$('#shareMine').hidden=!on;if(!on)return;
   document.querySelectorAll('#shareSeg button').forEach(b=>b.setAttribute('aria-checked',String(myShare!==null&&String(myShare)===b.dataset.v)));
   $('#shareState').textContent=myShare===true?'Tablon diğer oyunculara açık.':myShare===false?'Tablon yalnızca sende görünüyor.':'Seçmezsen tablon gizli kalır.'}
-$('#shareSeg').onclick=e=>{const b=e.target.closest('button');if(!b||!lastRes)return;const v=b.dataset.v==='true';if(myShare===v)return;myShare=v;net.shareBoard(v);buzz(5);renderShare()};
+$('#shareSeg').onclick=e=>{const b=e.target.closest('button');if(!b||!lastRes)return;const v=b.dataset.v==='true';if(myShare===v)return;myShare=v;if(G&&G.daily)dailyShare(G.daily,v);else net.shareBoard(v);buzz(5);renderShare()};
 function markRank(){document.querySelectorAll('#rank li').forEach(li=>{const p=lastRes.res[+li.dataset.k];let t=li.querySelector('.eye');
   const txt=!p||p.id===myId()?'':p.grid?'tablosu açık':'gizli';if(!t&&txt){t=document.createElement('span');t.className='eye';li.children[1].after(t)}if(t)t.textContent=txt;
   li.classList.toggle('open',!!p&&!!p.grid&&p.id!==myId())})}
@@ -961,6 +964,7 @@ async function submitDaily(){
   const body=store.get('kk-daily-pend',null)||{day:G.daily,pid:myPid(),name:myName(),moves:G.moves,ms:Math.round(G.ms||0)};
   store.set('kk-daily-pend',body);
   store.set('kk-daily-done',{day:body.day,score:scoreGrid(G.grid).total});
+  {const h=store.get('kk-daily-hist',{}),keep={};[trDay(),trDay(1)].forEach(d=>{if(h[d])keep[d]=h[d]});keep[body.day]={grid:G.grid.slice()};store.set('kk-daily-hist',keep)}
   try{const r=await api('/score',body);store.set('kk-daily-pend',null);
     const me=r.me||{};store.set('kk-daily-done',{day:body.day,score:me.score??r.score,rank:me.rank,total:r.total});
     if($('#end').classList.contains('on')&&G.daily===body.day)$('#soloBest').textContent=me.rank?`Bugün ${me.rank}. sıradasın (${r.total} kişi arasında).`:'Puanın sıralamaya eklendi.'}
@@ -984,18 +988,51 @@ async function updateDaily(){
     $('#dailyInfo').textContent=(()=>{const x=store.get('kk-daily-done',null);return x&&x.day===day?`Bugün oynadın: ${x.score} puan${x.rank?` · ${x.rank}. sıra`:''} (${b.total} kişi).`:info(b.total)})()}
   catch(e){}
 }
-async function showBoard(){
-  show('board');const day=trDay();$('#boardSub').textContent=trDate(day)+' · yükleniyor…';
-  const d=store.get('kk-daily-done',null);$('#bBoardPlay').hidden=!!(d&&d.day===day);$('#bBoardPlay').textContent=dailySaved()?'Günün oyununa devam et':'Günün oyununu oyna';
-  try{const b=await api('/board?pid='+myPid());lastBoard=b;
-    $('#boardSub').textContent=`${trDate(b.day)} · ${b.total} kişi oynadı`;
-    $('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ;
-    const medal=['🥇','🥈','🥉'];
-    $('#boardList').innerHTML=b.top.map((p,i)=>`<li class="${b.me&&b.me.rank===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span><span class="s">${p.score}</span>${p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score)?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`).join('');
-    $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):'Sen henüz oynamadın.';
-  }catch(e){$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
+// sıralama: bugün ve dün; tablosunu açanların adına dokunulur (bugünkülere yalnızca kendi oyununu bitiren bakabilir)
+let boardDay=0,boardData=null,boardPick=-1;
+const histGrid=day=>{const h=store.get('kk-daily-hist',{});return h[day]&&Array.isArray(h[day].grid)?h[day].grid:null};
+async function showBoard(d){
+  d=d===1?1:0;boardDay=d;boardPick=-1;show('board');const day=trDay(d);
+  document.querySelectorAll('#dayTabs button').forEach(b=>b.setAttribute('aria-checked',String(+b.dataset.d===d)));
+  $('#boardH').textContent=d?'Dünün sıralaması':'Günün sıralaması';$('#boardSub').textContent=trDate(day)+' · yükleniyor…';
+  const dd=store.get('kk-daily-done',null);$('#bBoardPlay').hidden=d===1||!!(dd&&dd.day===day);$('#bBoardPlay').textContent=dailySaved()?'Günün oyununa devam et':'Günün oyununu oyna';
+  $('#dBoardCard').hidden=true;$('#dShare').hidden=true;$('#boardHint').hidden=true;$('#boardChamp').hidden=true;
+  try{const b=await api('/board?pid='+myPid()+(d?'&day='+day:''));if(boardDay!==d)return;boardData={...b,day};if(!d)lastBoard=b;
+    $('#boardSub').textContent=`${trDate(day)} · ${b.total} kişi oynadı`;
+    if(!d){$('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ}
+    renderBoardList();renderDayBoard();
+  }catch(e){if(boardDay!==d)return;$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent='';boardData=null;renderDayBoard()}
 }
-$('#bDaily').onclick=startDaily;$('#bBoard').onclick=showBoard;$('#bBoardPlay').onclick=startDaily;
+function renderBoardList(){const b=boardData,medal=['🥇','🥈','🥉'];
+  $('#boardList').innerHTML=b.top.map((p,i)=>{const me=b.me&&b.me.rank===i+1,tie=p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score);
+    return `<li data-k="${i}" class="${me?'me':''} ${p.grid&&!me?'open':''} ${boardPick===i?'sel':''}" role="button" tabindex="0"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span>${me?'':`<span class="eye">${p.pub?'tablosu açık':'gizli'}</span>`}<span class="s">${p.score}</span>${tie?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`}).join('');
+  $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):boardDay?'Dün oynamadın.':'Sen henüz oynamadın.';
+  const anyPub=b.top.some((p,i)=>p.pub&&!(b.me&&b.me.rank===i+1)),locked=anyPub&&!b.top.some(p=>p.grid)&&!boardDay;
+  $('#boardHint').hidden=!anyPub;$('#boardHint').textContent=locked?'Bugünün açık tablolarını, günün oyununu bitirince görebilirsin.':'Tablosunu açan oyuncuların adına dokunarak tablolarını görebilirsin.'}
+// alttaki kart: seçilen oyuncunun ya da kendi tablon; paylaşma sorusu
+function renderDayBoard(){const b=boardData,day=trDay(boardDay);
+  const mine=(b&&b.me&&b.me.grid?[...b.me.grid]:null)||histGrid(day),pick=b&&boardPick>=0?b.top[boardPick]:null;
+  const g=pick&&pick.grid?[...pick.grid]:mine;
+  $('#dBoardCard').hidden=!g;
+  if(g){const sc=scoreGrid(g);$('#dBoardTitle').textContent=pick&&pick.grid?`${ofName(pick.name)} tablosu · ${pick.score} puan`:`Senin tablon · ${b&&b.me?b.me.score:sc.total} puan`;
+    $('#dMini').innerHTML=g.map((v,i)=>`<i class="${sc.cells.has(i)?'w':''}">${v}</i>`).join('');
+    $('#dWords').innerHTML=sc.words.length?sc.words.map(w=>`<span>${w} ${PTS[w.length]}</span>`).join(''):'<span class="muted" style="background:none">Kelime bulunamadı</span>'}
+  const can=!!(b&&b.me&&b.me.grid)&&!(pick&&pick.grid);$('#dShare').hidden=!can;
+  if(can){document.querySelectorAll('#dShareSeg button').forEach(x=>x.setAttribute('aria-checked',String(String(!!b.me.pub)===x.dataset.v)));
+    $('#dShareState').textContent=b.me.pub?'Tablon diğer oyunculara açık.':'Tablon yalnızca sende görünüyor.'}}
+async function dailyShare(day,ok){try{await api('/share',{day,pid:myPid(),ok});if(boardData&&boardData.day===day&&boardData.me)boardData.me.pub=ok;
+    if($('#board').classList.contains('on')){renderBoardList();renderDayBoard()}
+    toast(ok?'Tablon diğer oyunculara açıldı.':'Tablon gizlendi.')}
+  catch(e){toast(/oynamadın|paylaşılamıyor|kapandı/.test(e.message)?e.message:'Şimdi değiştirilemedi, internet bağlantını kontrol et.');if(G&&G.daily===day){myShare=null;renderShare()}}}
+$('#dShareSeg').onclick=e=>{const x=e.target.closest('button');if(!x||!boardData||!boardData.me)return;const v=x.dataset.v==='true';if(!!boardData.me.pub===v)return;boardData.me.pub=v;renderDayBoard();buzz(5);dailyShare(boardData.day,v)};
+$('#dayTabs').onclick=e=>{const x=e.target.closest('button');if(x&&+x.dataset.d!==boardDay)showBoard(+x.dataset.d)};
+function pickDay(e){if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;const li=e.target.closest('#boardList li');if(!li||!boardData)return;if(e.type==='keydown')e.preventDefault();
+  const k=+li.dataset.k,p=boardData.top[k],me=boardData.me&&boardData.me.rank===k+1;
+  if(me){boardPick=-1}else if(p.grid){boardPick=boardPick===k?-1:k}
+  else{toast(p.pub?'Bugünün tablolarını görmek için önce günün oyununu bitir.':`${p.name} tablosunu diğer oyunculara açmadı.`);return}
+  buzz(5);renderBoardList();renderDayBoard();if(!$('#dBoardCard').hidden)$('#dBoardCard').scrollIntoView({behavior:'smooth',block:'nearest'})}
+$('#boardList').addEventListener('click',pickDay);$('#boardList').addEventListener('keydown',pickDay);
+$('#bDaily').onclick=startDaily;$('#bBoard').onclick=()=>showBoard(0);$('#bBoardPlay').onclick=startDaily;
 $('#bBoardBack').onclick=()=>{show('home');updateDaily()};
 updateDaily();
 // yanlışlıkla kapanan oyuna dönüş

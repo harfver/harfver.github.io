@@ -11,6 +11,7 @@
 - Oda oyununda puan eşitse en çok 5 harfli kelime yapan öne geçer; o da eşitse 4, 3 ve 2 harfli; hepsi eşitse ada göre alfabetik sıra.
 - 25 harf yerleşince tablolar puanlanır: her satır ve sütunda yalnızca en uzun kelime sayılır. 2 harf 2, 3 harf 3, 4 harf 6, 5 harf 10 puan.
 - **Günün oyunu:** Klasik usulündedir: o gün herkese aynı 25 harf aynı sırayla gelir, günde bir hak vardır. Puan eşitse oyunu daha kısa sürede bitiren öne geçer (yalnızca oyun ekranı açıkken geçen süre sayılır). Puanlar günlük sıralamaya girer; gün birincisinin adı ertesi gün ana ekranda ⭐ ile görünür. Sunucu `skor/` klasöründe (Cloudflare Worker + Durable Object); puanı sunucu hamlelerden kendisi hesaplar.
+- Günün oyununu bitiren kendi tablosunu sıralama ekranında o gün ve ertesi gün (**Dün** sekmesi) görür. "Diğer oyuncular tablonu görsün mü?" sorusuna **Evet** derse tablosu herkese açılır; sıralamada adına dokunulur. Bugünün açık tablolarını yalnızca o günün oyununu bitirenler görebilir (harfler önceden görünmesin diye).
 - Tek kişilik oyunda iki tür var: **Seçmeli** (her turda 3 harften birini seçersin, zor harfler gelmez) ve **Klasik** (tek harf gelir).
 - Kelimeler satırlarda soldan sağa, sütunlarda yukarıdan aşağıya okunur.
 - Harfi bir kutuya koyunca, **Yerleştir**'e basmadan önce kabul edilecek kelime yeşil yanar ve kaç puan getireceği yazar.
