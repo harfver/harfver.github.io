@@ -1005,7 +1005,7 @@ async function showBoard(d){
 }
 function renderBoardList(){const b=boardData,medal=['🥇','🥈','🥉'];
   $('#boardList').innerHTML=b.top.map((p,i)=>{const me=b.me&&b.me.rank===i+1,tie=p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score);
-    return `<li data-k="${i}" class="${me?'me':''} ${p.grid&&!me?'open':''} ${boardPick===i?'sel':''}" role="button" tabindex="0"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span>${me?'':`<span class="eye">${p.pub?'tablosu açık':'gizli'}</span>`}<span class="s">${p.score}</span>${tie?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`}).join('');
+    return `<li data-k="${i}" class="${me?'me':''} ${p.grid&&!me?'open':''} ${boardPick===i?'sel':''}" role="button" tabindex="0"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}${!boardDay&&b.day==='2026-12-30'&&trDay(0)==='2026-12-30'&&p.name.trim()==='Esra'?' (Can)':''}</span>${me?'':`<span class="eye">${p.pub?'tablosu açık':'gizli'}</span>`}<span class="s">${p.score}</span>${tie?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`}).join('');
   $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):boardDay?'Dün oynamadın.':'Sen henüz oynamadın.';
   const anyPub=b.top.some((p,i)=>p.pub&&!(b.me&&b.me.rank===i+1)),locked=anyPub&&!b.top.some(p=>p.grid)&&!boardDay;
   $('#boardHint').hidden=!anyPub;$('#boardHint').textContent=locked?'Bugünün açık tablolarını, günün oyununu bitirince görebilirsin.':'Tablosunu açan oyuncuların adına dokunarak tablolarını görebilirsin.'}
