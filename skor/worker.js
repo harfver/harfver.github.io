@@ -5,8 +5,8 @@ import {dailyBag,trDay} from './daily.js';
 const ORIGINS=['https://harfver.github.io','http://localhost:8150','http://127.0.0.1:8150'];
 const DICT=new Set(WORDS.split('\n').map(w=>w.trim()).filter(Boolean));
 const PTS={2:2,3:3,4:6,5:10},N=5,CELLS=25;
-// genel sıralama: yılbaşından beri; en az GENEL_MIN gün oynayanlar (şimdilik şart yok: 1)
-const GENEL_FROM='2027-01-01',GENEL_MIN=1;
+// genel sıralama: yılbaşından beri; en az GENEL_MIN gün (şimdilik şart yok: 1), son AKTIF_GUN günde oynamayan listede görünmez
+const GENEL_FROM='2027-01-01',GENEL_MIN=1,AKTIF_GUN=7;
 const low=s=>s.replace(/I/g,'ı').replace(/İ/g,'i').toLowerCase();
 function bestLine(ch){for(let L=ch.length;L>=2;L--)for(let i=0;i+L<=ch.length;i++){const seg=ch.slice(i,i+L);if(seg.includes(''))continue;const w=seg.join('');if(DICT.has(low(w)))return{score:PTS[L],w}}return{score:0}}
 function scoreGrid(g){let total=0;const words=[];
@@ -57,17 +57,23 @@ export class Board{
           :this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND (score>? OR (score=? AND ms IS NOT NULL AND (ms<? OR (ms=? AND ts<?))))`,day,m.score,m.score,m.ms,m.ms,m.ts).one().n;
         me={name:m.name,score:m.score,ms:m.ms,rank:better+1,grid:m.grid||null,pub:!!m.pub}}}
     return{day,top,total,me}}
-  // genel sıralama: ortalama puan; eşitlikte çok gün oynayan, sonra en yüksek tek gün puanı, sonra ad (A-Z)
+  // genel sıralama: oyuncunun kendi ortalaması (oynadığı günler). Son AKTIF_GUN günde oynamayan listede görünmez.
+  // Seri: arka arkaya oynanan gün; bir gün oynanmazsa sıfırlanır (bugün henüz oynamadıysa dünden geriye sayılır).
+  // Eşitlikte çok gün oynayan, sonra en yüksek tek gün puanı, sonra ad (A-Z).
   genel(pid,today){
-    const rows=this.sql.exec(`SELECT pid,SUM(score) sum,COUNT(*) n,MAX(score) best FROM scores WHERE day>=? GROUP BY pid`,GENEL_FROM).toArray();
+    const rows=this.sql.exec(`SELECT pid,SUM(score) sum,COUNT(*) n,MAX(score) best,MAX(day) last FROM scores WHERE day>=? GROUP BY pid`,GENEL_FROM).toArray();
     const names=new Map(this.sql.exec(`SELECT s.pid,s.name FROM scores s JOIN (SELECT pid,MAX(day) d FROM scores WHERE day>=? GROUP BY pid) l ON s.pid=l.pid AND s.day=l.d`,GENEL_FROM).toArray().map(r=>[r.pid,r.name]));
-    for(const r of rows)r.name=names.get(r.pid)||'Oyuncu';
-    const elig=rows.filter(r=>r.n>=GENEL_MIN).sort((a,b)=>(b.sum*a.n-a.sum*b.n)||(b.n-a.n)||(b.best-a.best)||a.name.localeCompare(b.name,'tr'));
-    const avg=r=>Math.round(r.sum/r.n*10)/10;
-    const top=elig.slice(0,20).map(r=>({name:r.name,avg:avg(r),n:r.n,best:r.best}));
+    const days=new Map();for(const r of this.sql.exec(`SELECT pid,day FROM scores WHERE day>=?`,GENEL_FROM))(days.get(r.pid)||days.set(r.pid,new Set()).get(r.pid)).add(r.day);
+    const prev=d=>new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+    let back=today;for(let i=1;i<AKTIF_GUN;i++)back=prev(back);
+    for(const r of rows){r.name=names.get(r.pid)||'Oyuncu';r.active=r.last>=back;
+      const set=days.get(r.pid);let d=set.has(today)?today:prev(today),k=0;while(set.has(d)){k++;d=prev(d)}r.streak=k}
+    const elig=rows.filter(r=>r.n>=GENEL_MIN&&r.active).sort((a,b)=>(b.sum*a.n-a.sum*b.n)||(b.n-a.n)||(b.best-a.best)||a.name.localeCompare(b.name,'tr'));
+    const r1=v=>Math.round(v*10)/10;
+    const top=elig.slice(0,20).map(r=>({name:r.name,avg:r1(r.sum/r.n),n:r.n,best:r.best,streak:r.streak}));
     let me=null;const m=pid&&rows.find(r=>r.pid===pid);
-    if(m){const i=elig.indexOf(m);me={name:m.name,avg:avg(m),n:m.n,best:m.best,rank:i<0?null:i+1,need:Math.max(0,GENEL_MIN-m.n)}}
-    return{genel:true,today,from:GENEL_FROM,min:GENEL_MIN,top,total:elig.length,players:rows.length,me}}
+    if(m){const i=elig.indexOf(m);me={name:m.name,avg:r1(m.sum/m.n),n:m.n,best:m.best,streak:m.streak,rank:i<0?null:i+1,need:Math.max(0,GENEL_MIN-m.n),inactive:!m.active}}
+    return{genel:true,today,from:GENEL_FROM,min:GENEL_MIN,aktif:AKTIF_GUN,top,total:elig.length,players:rows.length,me}}
   async fetch(req){
     const u=new URL(req.url),now=Date.now()+this.shift,today=trDay(0,now),yday=trDay(1,now);
     if(u.pathname==='/board'){
