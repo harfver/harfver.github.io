@@ -1007,7 +1007,7 @@ async function showBoard(d){
     renderBoardList();renderDayBoard();
   }catch(e){if(boardDay!==d)return;$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent='';boardData=null;renderDayBoard()}
 }
-// genel sıralama: yılbaşından beri ağırlıklı ortalama; seri 🔥; son 7 günde oynamayan görünmez (ayarlar sunucuda)
+// genel sıralama: yılbaşından beri kendi ortalaması; seri 🔥; son 7 günde oynamayan görünmez (ayarlar sunucuda)
 // Türkçe ek: 26 Aralık'tan, 1 Ocak'ta, 5 Eylül'den
 const ekle=(w,k)=>{const v=(w.match(/[aeıioöuü](?=[^aeıioöuü]*$)/i)||['a'])[0],ince='eiöü'.includes(v),sert=/[fstkçşhp]$/i.test(w);return w+"'"+(sert?'t':'d')+(ince?'e':'a')+(k==='dan'?'n':'')};
 const fmtAvg=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1020,13 +1020,13 @@ async function showGenel(){
     $('#boardSub').textContent=day<b.from?`${ekle(trDate(b.from),'da')} başlıyor`:b.min>1?`En az ${b.min} gün oynayanlar`:'';$('#boardSub').hidden=!$('#boardSub').textContent;
     const medal=['🥇','🥈','🥉'],mr=b.me&&b.me.rank;
     const first=new Date(Date.parse(b.from+'T12:00:00Z')+(b.min-1)*864e5).toISOString().slice(0,10);
-    $('#boardList').innerHTML=b.top.length?b.top.map((p,i)=>`<li class="${mr===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span>${p.streak>=2?`<span class="sr" title="${p.streak} gün üst üste">🔥${p.streak}</span>`:''}<span class="gn">${p.n} gün</span><span class="s">${fmtAvg(p.puan)}</span></li>`).join('')
+    $('#boardList').innerHTML=b.top.length?b.top.map((p,i)=>`<li class="${mr===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span>${p.streak>=2?`<span class="sr" title="${p.streak} gün üst üste">🔥${p.streak}</span>`:''}<span class="gn">${p.n} gün</span><span class="s">${fmtAvg(p.avg)}</span></li>`).join('')
       :`<li class="empty">${day<b.from?`Genel sıralama ${ekle(trDate(b.from),'da')} başlayacak.`:b.min>1?`Henüz en az ${b.min} gün oynayan yok.${day<first?` İlk oyuncular ${ekle(trDate(first),'da')} sıralamaya girecek.`:''}`:'Henüz kimse oynamadı.'}</li>`;
     const m=b.me;
     $('#boardMe').textContent=!m?(day<b.from?'':`Henüz günün oyununu oynamadın.${b.min>1?` ${b.min} gün oynayınca genel sıralamaya girersin.`:''}`)
-      :`${m.rank&&m.rank>20?`Sen: ${m.rank}. sıra · `:''}Sıralama puanın ${fmtAvg(m.puan)} · gerçek ortalaman ${fmtAvg(m.avg)} · ${m.n} gün · en yüksek ${m.best}${m.streak>=2?` · 🔥 ${m.streak} gün üst üste`:''}.`
+      :`${m.rank&&m.rank>20?`Sen: ${m.rank}. sıra · `:''}Ortalaman ${fmtAvg(m.avg)} · ${m.n} gün · en yüksek ${m.best}${m.streak>=2?` · 🔥 ${m.streak} gün üst üste`:''}.`
         +(m.inactive?` Son ${b.aktif} günde oynamadığın için listede görünmüyorsun; oynayınca geri gelirsin.`:m.need?` Genel sıralamaya girmek için ${m.need} gün daha oyna.`:'');
-    $('#boardHint').hidden=!b.top.length;$('#boardHint').textContent=`Sıralama puanı: ortalamana ${b.k} günlük genel ortalama eklenerek hesaplanır; oynadıkça kendi ortalamana yaklaşır. Son ${b.aktif} günde oynamayanlar listede görünmez. 🔥 üst üste oynanan gün.`;
+    $('#boardHint').hidden=!b.top.length;$('#boardHint').textContent=`Sıralama, oynadığın günlerin ortalamasına göre. Son ${b.aktif} günde oynamayanlar listede görünmez. 🔥 üst üste oynanan gün; bir gün oynamazsan seri baştan başlar.`;
   }catch(e){if(boardDay!==2)return;$('#boardSub').textContent='Sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
 }
 function renderBoardList(){const b=boardData,medal=['🥇','🥈','🥉'];
