@@ -5,6 +5,8 @@ import {dailyBag,trDay} from './daily.js';
 const ORIGINS=['https://harfver.github.io','http://localhost:8150','http://127.0.0.1:8150'];
 const DICT=new Set(WORDS.split('\n').map(w=>w.trim()).filter(Boolean));
 const PTS={2:2,3:3,4:6,5:10},N=5,CELLS=25;
+// genel sıralama: harf dağılımının sabitlendiği günden beri, en az GENEL_MIN gün oynayanlar
+const GENEL_FROM='2026-12-26',GENEL_MIN=7;
 const low=s=>s.replace(/I/g,'ı').replace(/İ/g,'i').toLowerCase();
 function bestLine(ch){for(let L=ch.length;L>=2;L--)for(let i=0;i+L<=ch.length;i++){const seg=ch.slice(i,i+L);if(seg.includes(''))continue;const w=seg.join('');if(DICT.has(low(w)))return{score:PTS[L],w}}return{score:0}}
 function scoreGrid(g){let total=0;const words=[];
@@ -55,10 +57,22 @@ export class Board{
           :this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND (score>? OR (score=? AND ms IS NOT NULL AND (ms<? OR (ms=? AND ts<?))))`,day,m.score,m.score,m.ms,m.ms,m.ts).one().n;
         me={name:m.name,score:m.score,ms:m.ms,rank:better+1,grid:m.grid||null,pub:!!m.pub}}}
     return{day,top,total,me}}
+  // genel sıralama: ortalama puan; eşitlikte çok gün oynayan, sonra en yüksek tek gün puanı, sonra ad (A-Z)
+  genel(pid){
+    const rows=this.sql.exec(`SELECT pid,SUM(score) sum,COUNT(*) n,MAX(score) best FROM scores WHERE day>=? GROUP BY pid`,GENEL_FROM).toArray();
+    const names=new Map(this.sql.exec(`SELECT s.pid,s.name FROM scores s JOIN (SELECT pid,MAX(day) d FROM scores WHERE day>=? GROUP BY pid) l ON s.pid=l.pid AND s.day=l.d`,GENEL_FROM).toArray().map(r=>[r.pid,r.name]));
+    for(const r of rows)r.name=names.get(r.pid)||'Oyuncu';
+    const elig=rows.filter(r=>r.n>=GENEL_MIN).sort((a,b)=>(b.sum*a.n-a.sum*b.n)||(b.n-a.n)||(b.best-a.best)||a.name.localeCompare(b.name,'tr'));
+    const avg=r=>Math.round(r.sum/r.n*10)/10;
+    const top=elig.slice(0,20).map(r=>({name:r.name,avg:avg(r),n:r.n,best:r.best}));
+    let me=null;const m=pid&&rows.find(r=>r.pid===pid);
+    if(m){const i=elig.indexOf(m);me={name:m.name,avg:avg(m),n:m.n,best:m.best,rank:i<0?null:i+1,need:Math.max(0,GENEL_MIN-m.n)}}
+    return{genel:true,from:GENEL_FROM,min:GENEL_MIN,top,total:elig.length,players:rows.length,me}}
   async fetch(req){
     const u=new URL(req.url),now=Date.now()+this.shift,today=trDay(0,now),yday=trDay(1,now);
     if(u.pathname==='/board'){
       const pid=(u.searchParams.get('pid')||'').slice(0,24);
+      if(u.searchParams.get('view')==='genel')return Response.json(this.genel(pid));
       // dünün sıralaması ve tabloları da açılabilir
       if(u.searchParams.get('day')===yday){const b=this.board(yday,pid,true);return Response.json({...b,yesterday:true})}
       const played=!!pid&&this.sql.exec(`SELECT COUNT(*) n FROM scores WHERE day=? AND pid=?`,today,pid).one().n>0;
@@ -86,8 +100,8 @@ export class Board{
       // süre: 10 sn – 24 saat arası tam sayı, değilse kaydedilmez
       const ms=Number.isInteger(m.ms)&&m.ms>=10e3&&m.ms<=864e5?m.ms:null;
       this.sql.exec(`INSERT OR IGNORE INTO scores(day,pid,name,score,words,ts,ms,grid,pub) VALUES(?,?,?,?,?,?,?,?,0)`,day,pid,cleanName(m.name),s.total,s.words.join(','),now,ms,g.join(''));
-      // 40 günden eski kayıtları sil
-      if(Math.random()<.02){const old=trDay(40,now);this.sql.exec(`DELETE FROM scores WHERE day<?`,old);this.sql.exec(`DELETE FROM ips WHERE day<?`,old)}
+      // puanlar genel sıralama için saklanır; 40 günden eski tabloları ve deneme sayaçlarını sil
+      if(Math.random()<.02){const old=trDay(40,now);this.sql.exec(`UPDATE scores SET grid=NULL,pub=0 WHERE day<? AND grid IS NOT NULL`,old);this.sql.exec(`DELETE FROM ips WHERE day<?`,old)}
       const b=this.board(day,pid,true);
       return Response.json({...b,score:s.total})}
     // tablomu göster / gizle (bugün ya da dün)
