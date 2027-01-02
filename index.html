@@ -242,7 +242,7 @@ a{color:var(--hi)}
   <div class="seg" id="dayTabs" role="radiogroup" aria-label="Hangi gün" style="margin:0 0 10px"><button role="radio" data-d="1">Dün</button><button role="radio" data-d="0">Bugün</button><button role="radio" data-d="2">Genel</button></div>
   <p class="muted" id="boardSub" style="margin-top:-2px"></p>
   <p class="champ" id="boardChamp" hidden></p>
-  <div class="card"><ol class="rank pick" id="boardList"></ol><p class="muted" id="boardMe" style="margin:10px 0 0;text-align:center"></p><p class="muted" id="boardHint" hidden style="margin:8px 0 0;font-size:14px"></p></div>
+  <div class="card"><ol class="rank pick" id="boardList"></ol><p class="muted" id="boardMe" style="margin:10px 0 0;text-align:center"></p><p class="muted" id="boardHint" hidden style="margin:8px 0 0;font-size:14px"></p><p class="muted" id="boardFire" hidden style="margin:8px 0 0;font-size:14px">🔥 işaretinin yanındaki sayı, oyuncunun günün oyununu kaç gün üst üste oynadığını gösterir. Bir gün oynamazsan baştan başlar.</p></div>
   <div class="card" id="dBoardCard" hidden><h2 style="font-size:18px;margin:0" id="dBoardTitle">Senin tablon</h2><div class="mini" id="dMini"></div><div class="words" id="dWords"></div></div>
   <div class="card" id="dShare" hidden><b style="display:block;margin-bottom:8px">Diğer oyuncular tablonu görsün mü?</b><div class="seg" id="dShareSeg" role="radiogroup" aria-label="Diğer oyuncular tablonu görsün mü?"><button role="radio" data-v="true">Evet, görsün</button><button role="radio" data-v="false">Hayır</button></div><small class="muted" id="dShareState" style="display:block;margin-top:8px;font-size:14px"></small></div>
   <div class="stack"><button class="btn" id="bBoardPlay" hidden>Günün oyununu oyna</button><button class="btn2" id="bBoardBack">Ana ekran</button></div>
@@ -1000,14 +1000,14 @@ async function showBoard(d){
   if(d===2)return showGenel();
   $('#boardH').textContent=d?'Dünün sıralaması':'Günün sıralaması';$('#boardSub').hidden=false;$('#boardSub').textContent=trDate(day)+' · yükleniyor…';
   const dd=store.get('kk-daily-done',null);$('#bBoardPlay').hidden=d===1||!!(dd&&dd.day===day);$('#bBoardPlay').textContent=dailySaved()?'Günün oyununa devam et':'Günün oyununu oyna';
-  $('#dBoardCard').hidden=true;$('#dShare').hidden=true;$('#boardHint').hidden=true;$('#boardChamp').hidden=true;
+  $('#dBoardCard').hidden=true;$('#dShare').hidden=true;$('#boardHint').hidden=true;$('#boardFire').hidden=true;$('#boardChamp').hidden=true;
   try{const b=await api('/board?pid='+myPid()+(d?'&day='+day:''));if(boardDay!==d)return;boardData={...b,day};if(!d)lastBoard=b;
     $('#boardSub').textContent=`${trDate(day)} · ${b.total} kişi oynadı`;
     if(!d){$('#boardChamp').textContent=champText(b.champ);$('#boardChamp').hidden=!b.champ}
     renderBoardList();renderDayBoard();
   }catch(e){if(boardDay!==d)return;$('#boardSub').textContent=trDate(day)+' · sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent='';boardData=null;renderDayBoard()}
 }
-// genel sıralama: yılbaşından beri kendi ortalaması; seri 🔥; son 7 günde oynamayan görünmez (ayarlar sunucuda)
+// genel sıralama: yılbaşından beri kendi ortalaması; son 7 günde oynamayan görünmez (ayarlar sunucuda)
 // Türkçe ek: 26 Aralık'tan, 1 Ocak'ta, 5 Eylül'den
 const ekle=(w,k)=>{const v=(w.match(/[aeıioöuü](?=[^aeıioöuü]*$)/i)||['a'])[0],ince='eiöü'.includes(v),sert=/[fstkçşhp]$/i.test(w);return w+"'"+(sert?'t':'d')+(ince?'e':'a')+(k==='dan'?'n':'')};
 const fmtAvg=v=>v.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1015,26 +1015,26 @@ async function showGenel(){
   boardData=null;let day=trDay(0);
   $('#boardH').textContent='Genel sıralama';$('#boardSub').textContent='yükleniyor…';
   const dd=store.get('kk-daily-done',null);$('#bBoardPlay').hidden=!!(dd&&dd.day===day);$('#bBoardPlay').textContent=dailySaved()?'Günün oyununa devam et':'Günün oyununu oyna';
-  $('#dBoardCard').hidden=true;$('#dShare').hidden=true;$('#boardHint').hidden=true;$('#boardChamp').hidden=true;
+  $('#dBoardCard').hidden=true;$('#dShare').hidden=true;$('#boardHint').hidden=true;$('#boardFire').hidden=true;$('#boardChamp').hidden=true;
   try{const b=await api('/board?view=genel&pid='+myPid());if(boardDay!==2)return;if(b.today)day=b.today;
     $('#boardSub').textContent=day<b.from?`${ekle(trDate(b.from),'da')} başlıyor`:b.min>1?`En az ${b.min} gün oynayanlar`:'';$('#boardSub').hidden=!$('#boardSub').textContent;
     const medal=['🥇','🥈','🥉'],mr=b.me&&b.me.rank;
     const first=new Date(Date.parse(b.from+'T12:00:00Z')+(b.min-1)*864e5).toISOString().slice(0,10);
-    $('#boardList').innerHTML=b.top.length?b.top.map((p,i)=>`<li class="${mr===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}</span>${p.streak>=2?`<span class="sr" title="${p.streak} gün üst üste">🔥${p.streak}</span>`:''}<span class="gn">${p.n} gün</span><span class="s">${fmtAvg(p.avg)}</span></li>`).join('')
+    $('#boardList').innerHTML=b.top.length?b.top.map((p,i)=>`<li class="${mr===i+1?'me':''}"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)} <span class="gn">(${p.n})</span></span><span class="s">${fmtAvg(p.avg)}</span></li>`).join('')
       :`<li class="empty">${day<b.from?`Genel sıralama ${ekle(trDate(b.from),'da')} başlayacak.`:b.min>1?`Henüz en az ${b.min} gün oynayan yok.${day<first?` İlk oyuncular ${ekle(trDate(first),'da')} sıralamaya girecek.`:''}`:'Henüz kimse oynamadı.'}</li>`;
     const m=b.me;
     $('#boardMe').textContent=!m?(day<b.from?'':`Henüz günün oyununu oynamadın.${b.min>1?` ${b.min} gün oynayınca genel sıralamaya girersin.`:''}`)
-      :`${m.rank&&m.rank>20?`Sen: ${m.rank}. sıra · `:''}Ortalaman ${fmtAvg(m.avg)} · ${m.n} gün · en yüksek ${m.best}${m.streak>=2?` · 🔥 ${m.streak} gün üst üste`:''}.`
+      :`${m.rank&&m.rank>20?`Sen: ${m.rank}. sıra · `:''}Ortalaman ${fmtAvg(m.avg)} · ${m.n} gün · en yüksek ${m.best}.`
         +(m.inactive?` Son ${b.aktif} günde oynamadığın için listede görünmüyorsun; oynayınca geri gelirsin.`:m.need?` Genel sıralamaya girmek için ${m.need} gün daha oyna.`:'');
-    $('#boardHint').hidden=!b.top.length;$('#boardHint').textContent=`Sıralama, oynadığın günlerin ortalamasına göre. Son ${b.aktif} günde oynamayanlar listede görünmez. 🔥 üst üste oynanan gün; bir gün oynamazsan seri baştan başlar.`;
+    $('#boardHint').hidden=!b.top.length;$('#boardHint').textContent=`Sıralama, oynanan günlerin ortalamasına göre; ismin yanındaki sayı kaç gün oynandığını gösterir. Son ${b.aktif} günde oynamayanlar listede görünmez.`;
   }catch(e){if(boardDay!==2)return;$('#boardSub').textContent='Sıralama yüklenemedi. İnternet bağlantını kontrol et.';$('#boardList').innerHTML='';$('#boardMe').textContent=''}
 }
 function renderBoardList(){const b=boardData,medal=['🥇','🥈','🥉'];
   $('#boardList').innerHTML=b.top.map((p,i)=>{const me=b.me&&b.me.rank===i+1,tie=p.ms&&b.top.some((q,j)=>j!==i&&q.score===p.score);
-    return `<li data-k="${i}" class="${me?'me':''} ${p.grid&&!me?'open':''} ${boardPick===i?'sel':''}" role="button" tabindex="0"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}${!boardDay&&b.day==='2026-12-30'&&trDay(0)==='2026-12-30'&&p.name.trim()==='Esra'?' (Can)':''}</span>${me?'':`<span class="eye">${p.pub?'tablosu açık':'gizli'}</span>`}<span class="s">${p.score}</span>${tie?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`}).join('');
+    return `<li data-k="${i}" class="${me?'me':''} ${p.grid&&!me?'open':''} ${boardPick===i?'sel':''}" role="button" tabindex="0"><span class="p">${medal[i]||i+1+'.'}</span><span>${esc(p.name)}${!boardDay&&b.day==='2026-12-30'&&trDay(0)==='2026-12-30'&&p.name.trim()==='Esra'?' (Can)':''}</span>${!boardDay&&p.streak>=2?`<span class="sr" title="${p.streak} gün üst üste">🔥${p.streak}</span>`:''}${me?'':`<span class="eye">${p.pub?'tablosu açık':'gizli'}</span>`}<span class="s">${p.score}</span>${tie?`<span class="tm">${fmtMs(p.ms)}</span>`:''}</li>`}).join('');
   $('#boardMe').textContent=b.me?(b.me.rank>10?`Sen: ${b.me.rank}. sıra · ${b.me.score} puan`:''):boardDay?'Dün oynamadın.':'Sen henüz oynamadın.';
   const anyPub=b.top.some((p,i)=>p.pub&&!(b.me&&b.me.rank===i+1)),locked=anyPub&&!b.top.some(p=>p.grid)&&!boardDay;
-  $('#boardHint').hidden=!anyPub;$('#boardHint').textContent=locked?'Bugünün açık tablolarını, günün oyununu bitirince görebilirsin.':'Tablosunu açan oyuncuların adına dokunarak tablolarını görebilirsin.'}
+  $('#boardFire').hidden=!!boardDay||!b.top.some(p=>p.streak>=2);$('#boardHint').hidden=!anyPub;$('#boardHint').textContent=locked?'Bugünün açık tablolarını, günün oyununu bitirince görebilirsin.':'Tablosunu açan oyuncuların adına dokunarak tablolarını görebilirsin.'}
 // alttaki kart: seçilen oyuncunun ya da kendi tablon; paylaşma sorusu
 function renderDayBoard(){const b=boardData,day=trDay(boardDay);
   const mine=(b&&b.me&&b.me.grid?[...b.me.grid]:null)||histGrid(day),pick=b&&boardPick>=0?b.top[boardPick]:null;
